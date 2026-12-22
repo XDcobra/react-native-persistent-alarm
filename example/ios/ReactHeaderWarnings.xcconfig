@@ -1,0 +1,5 @@
+// React Native's prebuilt headers cause these warnings, hundreds of times per build. Nothing in this
+// repository can fix them, and they would hide the warnings that matter.
+WARNING_CFLAGS = $(inherited) -Wno-incomplete-umbrella -Wno-nullability -Wno-nullability-completeness
+// For Swift this concerns only the headers it imports. Swift code still reports deprecated calls.
+OTHER_SWIFT_FLAGS = $(inherited) -Xcc -Wno-incomplete-umbrella -Xcc -Wno-nullability -Xcc -Wno-nullability-completeness -Xcc -Wno-deprecated-declarations
