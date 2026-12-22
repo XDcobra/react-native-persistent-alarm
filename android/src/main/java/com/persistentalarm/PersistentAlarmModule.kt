@@ -177,6 +177,11 @@ class PersistentAlarmModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  /** Android has no dialog for it. The user allows exact alarms in the settings. */
+  override fun requestAlarmPermission(promise: Promise) = answer(promise) {
+    if (runtime.scheduler.exactAllowed()) "granted" else "blocked"
+  }
+
   private fun schedule(promise: Promise, read: () -> ItemSpec) = answer(promise) {
     val outcome = runtime.engine.schedule(read())
     if (outcome.failure != null) {

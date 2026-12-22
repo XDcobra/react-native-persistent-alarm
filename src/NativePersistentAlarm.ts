@@ -23,6 +23,7 @@ export interface Spec extends TurboModule {
   openSettings(target: string): Promise<void>;
   runTest(options: string): Promise<string>;
   requestNotificationPermission(): Promise<string>;
+  requestAlarmPermission(): Promise<string>;
 
   readonly onEvent: CodegenTypes.EventEmitter<string>;
 }

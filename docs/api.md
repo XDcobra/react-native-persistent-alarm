@@ -9,7 +9,7 @@ exported as well.
   [`stopRinging`](#stopringing)
 - [Events](#events): [`drainEvents`](#drainevents), [`addListener`](#addlistener)
 - [Phone settings](#phone-settings): [`requestNotificationPermission`](#requestnotificationpermission),
-  [`getReliability`](#getreliability), [`openSettings`](#opensettings), [`runTest`](#runtest)
+  [`requestAlarmPermission`](#requestalarmpermission), [`getReliability`](#getreliability), [`openSettings`](#opensettings), [`runTest`](#runtest)
 - [Types](#types)
 - [Errors](#errors)
 
@@ -47,16 +47,16 @@ and:
 
 ### Common options
 
-| Option          | Type                                     | Default           | Description                                                               |
-| --------------- | ---------------------------------------- | ----------------- | ------------------------------------------------------------------------- |
-| `id`            | `string`                                 | required          | Your own name, unique across alarms and reminders. Not starting with `__` |
-| `schedule`      | [`Schedule`](#schedule-1)                | required          | When it takes place                                                       |
-| `timeZone`      | `'follow-device'` or `{ fixed: string }` | `'follow-device'` | Keeps the local time, or the moment in an IANA time zone                  |
-| `sound`         | `string`                                 | `'default'`       | `'default'`, `'silent'`, a file in `res/raw` or a content URI             |
-| `vibrate`       | `boolean`                                | `true`            | Whether `loud` and `alarm` vibrate                                        |
-| `snoozeMinutes` | `number`                                 |                   | Adds a snooze button. 1 to 1440                                           |
-| `lockScreen`    | `'full'`, `'title-only'` or `'hidden'`   | `'full'`          | What a locked phone shows                                                 |
-| `theme`         | `{ background, text, accent }`           |                   | Colors of the full screen view, like `#1A2B3C`                            |
+| Option          | Type                                     | Default           | Description                                                                                    |
+| --------------- | ---------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `id`            | `string`                                 | required          | Your own name, unique across alarms and reminders. Not starting with `__`                      |
+| `schedule`      | [`Schedule`](#schedule-1)                | required          | When it takes place                                                                            |
+| `timeZone`      | `'follow-device'` or `{ fixed: string }` | `'follow-device'` | Keeps the local time, or the moment in an IANA time zone                                       |
+| `sound`         | `string`                                 | `'default'`       | `'default'`, `'silent'` or an [own sound](alarms-and-reminders.md#change-look-sound-and-texts) |
+| `vibrate`       | `boolean`                                | `true`            | Whether `loud` and `alarm` vibrate. Android only                                               |
+| `snoozeMinutes` | `number`                                 |                   | Adds a snooze button. 1 to 1440                                                                |
+| `lockScreen`    | `'full'`, `'title-only'` or `'hidden'`   | `'full'`          | What a locked phone shows. Android only                                                        |
+| `theme`         | `{ background, text, accent }`           |                   | Colors of the full screen view, like `#1A2B3C`. iOS only uses `accent`                         |
 
 ### cancel
 
@@ -109,7 +109,7 @@ Moves the next stage of the running occurrence by 1 to 1440 minutes from now. Re
 function stopRinging(): Promise<void>;
 ```
 
-Stops the item that is ringing. Never completes it.
+Stops what is ringing. Never completes it.
 
 ## Events
 
@@ -148,6 +148,22 @@ function requestNotificationPermission(): Promise<NotificationPermission>;
 | `'denied'`  | Refused, but the app may ask again                               |
 | `'blocked'` | Only the user can change it, see `openSettings('notifications')` |
 
+### requestAlarmPermission
+
+```ts
+function requestAlarmPermission(): Promise<AlarmPermission>;
+```
+
+Asks for permission to ring as an alarm. iOS 26 and newer show a dialog. Android has none and only
+tells whether exact alarms are allowed.
+
+| Result          | Meaning                                                                   |
+| --------------- | ------------------------------------------------------------------------- |
+| `'granted'`     | Alarms ring on time and while the phone is silent                         |
+| `'denied'`      | Not allowed yet, but the app may ask again                                |
+| `'blocked'`     | Only the user can change it, see `openSettings('exact-alarms')`           |
+| `'unsupported'` | iOS before 26, or [`NSAlarmKitUsageDescription`](ios-setup.md) is missing |
+
 ### getReliability
 
 ```ts
@@ -172,7 +188,8 @@ function openSettings(target: SettingsTarget): Promise<void>;
 Opens the most specific settings page that the phone has. Targets: `notifications`, `channel-quiet`,
 `channel-normal`, `channel-loud`, `channel-alarm`, `channel-backup`, `channel-backup-vibration`,
 `exact-alarms`, `full-screen-intent`, `battery-optimization`, `vendor-sleep-list`, `sound` and
-`app-details`.
+`app-details`. iOS has two pages: the notification settings of the app for everything about
+notifications, channels and sound, and the settings of the app for the rest.
 
 ### runTest
 
@@ -226,15 +243,15 @@ Repeats go on when a later stage starts.
 
 ### ScheduleResult
 
-| Field                 | Type                                    | Description                                                     |
-| --------------------- | --------------------------------------- | --------------------------------------------------------------- |
-| `id`                  | `string`                                | The item                                                        |
-| `precision`           | `'exact'` or `'inexact'`                | `inexact` means up to an hour late                              |
-| `breaksThroughSilent` | `boolean`                               | Whether at least one stage is audible while the phone is silent |
-| `scheduledUntil`      | `string` or `null`                      | The last occurrence, `null` when the schedule never ends        |
-| `nextOccurrence`      | `string` or `null`                      | The occurrence that fires next                                  |
-| `nextTriggerAt`       | `number` or `null`                      | When it fires, in milliseconds since 1970                       |
-| `warnings`            | [`ReliabilityIssue[]`](#getreliability) | Everything that keeps this item from working as intended        |
+| Field                 | Type                                    | Description                                                                                                                                  |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                  | `string`                                | The item                                                                                                                                     |
+| `precision`           | `'exact'` or `'inexact'`                | `inexact` means up to an hour late                                                                                                           |
+| `breaksThroughSilent` | `boolean`                               | Whether at least one stage is audible while the phone is silent                                                                              |
+| `scheduledUntil`      | `string` or `null`                      | The last occurrence, `null` when the schedule never ends. On iOS the last one that is [planned so far](ios-setup.md#how-far-ahead-ios-plans) |
+| `nextOccurrence`      | `string` or `null`                      | The occurrence that fires next                                                                                                               |
+| `nextTriggerAt`       | `number` or `null`                      | When it fires, in milliseconds since 1970                                                                                                    |
+| `warnings`            | [`ReliabilityIssue[]`](#getreliability) | Everything that keeps this item from working as intended                                                                                     |
 
 ### ScheduledItem
 

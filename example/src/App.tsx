@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   AppState,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -17,6 +18,7 @@ import {
   getReliability,
   getScheduled,
   openSettings,
+  requestAlarmPermission,
   requestNotificationPermission,
   runTest,
   scheduleAlarm,
@@ -289,6 +291,20 @@ export default function App() {
             )}
           </View>
         ))}
+        {Platform.OS === 'ios' ? (
+          <Button
+            id="request-alarm-permission"
+            title="Allow alarms"
+            kind="secondary"
+            onPress={() =>
+              run(async () => {
+                const result = await requestAlarmPermission();
+                await refresh();
+                return `Alarms: ${result}`;
+              })
+            }
+          />
+        ) : null}
       </Section>
     </ScrollView>
   );

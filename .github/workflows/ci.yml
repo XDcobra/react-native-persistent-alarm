@@ -70,6 +70,24 @@ jobs:
         working-directory: example/android
         run: ./gradlew :react-native-persistent-alarm:testDebugUnitTest --no-daemon
 
+  test-ios:
+    runs-on: macos-latest
+
+    env:
+      XCODE_VERSION: 26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use appropriate Xcode version
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: ${{ env.XCODE_VERSION }}
+
+      - name: Run Swift tests
+        run: swift test --package-path ios-tests
+
   build-library:
     runs-on: ubuntu-latest
 

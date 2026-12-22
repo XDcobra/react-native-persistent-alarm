@@ -22,4 +22,11 @@ yarn example start
 yarn example android
 ```
 
+Or on iOS:
+
+```sh
+yarn example react-native spm
+yarn example ios
+```
+
 [CONTRIBUTING.md](../CONTRIBUTING.md) describes the development workflow.

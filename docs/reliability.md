@@ -19,6 +19,8 @@ if (settings) await openSettings(settings);
 Every schedule call also returns `warnings`, the problems that affect this one item. Check them right
 after scheduling.
 
+### On Android
+
 | Id                                                                                                               | Checks                                                |
 | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `notifications`                                                                                                  | Notifications are allowed                             |
@@ -30,6 +32,17 @@ after scheduling.
 | `background-restricted`                                                                                          | The user has not restricted the app in the background |
 | `alarm-volume`                                                                                                   | The alarm volume is not zero                          |
 | `sound`                                                                                                          | The chosen sound exists. Only in `warnings`           |
+
+### On iOS
+
+| Id                      | Checks                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `notifications`         | Notifications are allowed                                                                                                                  |
+| `sound`                 | Sounds are allowed, and the chosen sound exists                                                                                            |
+| `time-sensitive`        | `loud` and `alarm` may break through a Focus. Without `settings` the app lacks the [capability](ios-setup.md#notifications-during-a-focus) |
+| `alarm-kit`             | Alarms may ring while the iPhone is silent. Only from iOS 26 on. Without `settings`, call `requestAlarmPermission`                         |
+| `notification-supply`   | At least 48 hours are planned. Opening the app helps                                                                                       |
+| `notification-delegate` | Reactions reach the library, see [iOS setup](ios-setup.md#if-your-app-has-its-own-notification-delegate)                                   |
 
 ## Test on the phone
 
@@ -45,8 +58,9 @@ Its events carry the id `__test`.
 
 ## What no library can change
 
-- **Vendor sleep lists.** Samsung, Xiaomi, Huawei and others put apps to sleep on their own terms. No
+- **Silent mode before iOS 26.** No app can ring while the iPhone is silent.
+- **Vendor sleep lists (Android).** Samsung, Xiaomi, Huawei and others put apps to sleep on their own terms. No
   app can read that list, so the status is `unknown`. See
   [dontkillmyapp.com](https://dontkillmyapp.com) for what users can do.
-- **Force stop.** After "Force stop" in the settings, Android deletes all alarms of the app and does
+- **Force stop (Android).** After "Force stop" in the settings, Android deletes all alarms of the app and does
   not start it again until the user opens it. Everything is planned again at the next start.

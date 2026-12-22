@@ -73,12 +73,17 @@ To fix formatting errors, run the following:
 yarn lint --fix
 ```
 
-Run the tests of the TypeScript part and of the Android part:
+Run the tests of the TypeScript part, of the Android part and of the iOS part:
 
 ```sh
 yarn test
 (cd example/android && ./gradlew :react-native-persistent-alarm:testDebugUnitTest)
+swift test --package-path ios-tests
 ```
+
+The Swift tests run on a Mac without a simulator. They cover `ios/Core` and `ios/Notifications`. `ios-tests` is a package of its own that is not published, with links to these two folders.
+
+Android and iOS have to agree on the options, the occurrences and the stages. The cases for that are in `test-cases` and both test suites read them. When you change such a rule, change the case first.
 
 
 ### Scripts

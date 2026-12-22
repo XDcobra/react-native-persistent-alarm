@@ -7,6 +7,7 @@
 [![License](https://img.shields.io/github/license/XDcobra/react-native-persistent-alarm.svg)](https://github.com/XDcobra/react-native-persistent-alarm/blob/main/LICENSE)
 [![CI](https://github.com/XDcobra/react-native-persistent-alarm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/XDcobra/react-native-persistent-alarm/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-Supported-green)](https://www.android.com/)
+[![iOS](https://img.shields.io/badge/iOS-Supported-blue)](https://www.apple.com/ios/)
 
 </div>
 
@@ -18,7 +19,8 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
 
 ## Features
 
-- **Alarms** that ring over the lock screen until somebody reacts, like in a clock app.
+- **Alarms** that ring over the lock screen until somebody reacts, like in a clock app. On iOS from
+  iOS 26 on.
 - **Notifications** with your own buttons and snooze, which also work while the app is closed.
 - **Reminders in stages**, from a quiet notification to a ringing alarm, until somebody completes
   them.
@@ -33,6 +35,11 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
 
 - React Native with the New Architecture, tested with 0.89
 - Android 8.0 (API level 26) or newer
+- iOS 15.1 or newer. Alarms that ring while the iPhone is silent need iOS 26
+
+> [!NOTE]
+> The alarms of iOS 26 have not been verified on a real iPhone yet. Reminders and notifications on
+> iOS were only tested in the simulator so far.
 
 ## Installation
 
@@ -40,7 +47,7 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
 npm install react-native-persistent-alarm
 ```
 
-Add the permissions for exact alarms and for the full screen view to
+**Android:** Add the permissions for exact alarms and for the full screen view to
 `android/app/src/main/AndroidManifest.xml`:
 
 ```xml
@@ -54,17 +61,28 @@ Add the permissions for exact alarms and for the full screen view to
 Google Play allows `USE_EXACT_ALARM` only for some kinds of apps. Read
 [Android setup](docs/android-setup.md) before you publish yours.
 
+**iOS:** Say in `Info.plist` why your app needs alarms:
+
+```xml
+<key>NSAlarmKitUsageDescription</key>
+<string>Alarms ring at the planned time, even when your iPhone is silent.</string>
+```
+
+[iOS setup](docs/ios-setup.md) shows how notifications get through a Focus.
+
 ## Quick start
 
 Ask for permission, then schedule an alarm:
 
 ```ts
 import {
+  requestAlarmPermission,
   requestNotificationPermission,
   scheduleAlarm,
 } from 'react-native-persistent-alarm';
 
 await requestNotificationPermission();
+await requestAlarmPermission(); // shows a dialog on iOS 26 and newer
 
 const result = await scheduleAlarm({
   id: 'wake-up',
@@ -111,6 +129,7 @@ await drainEvents((events) => {
 | Guide                                                | Read it to                                               |
 | ---------------------------------------------------- | -------------------------------------------------------- |
 | [Android setup](docs/android-setup.md)               | Choose the permissions and prepare your app for a reboot |
+| [iOS setup](docs/ios-setup.md)                       | Allow alarms and see how far ahead iOS plans             |
 | [Alarms and reminders](docs/alarms-and-reminders.md) | Use schedules, stages, levels, snooze, sounds and colors |
 | [Events](docs/events.md)                             | Store reactions safely and react while the app is open   |
 | [Reliability](docs/reliability.md)                   | Find and fix settings that delay or silence alarms       |
@@ -119,7 +138,7 @@ await drainEvents((events) => {
 ## Example app
 
 The [example app](example) shows every function on one screen. Run it with `yarn` and
-`yarn example android`.
+`yarn example android` or `yarn example ios`.
 
 ## Contributing
 

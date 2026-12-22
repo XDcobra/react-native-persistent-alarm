@@ -35,32 +35,47 @@ Do not wait for `drainEvents` inside its own handler. Calls run one after the ot
 
 ## Types
 
-| Type        | Meaning                                                                    |
-| ----------- | -------------------------------------------------------------------------- |
-| `fired`     | A stage or an alarm was due. Compare `plannedAt` and `at` to see the delay |
-| `completed` | The occurrence is done. Exactly one per occurrence until `undoComplete`    |
-| `reopened`  | `undoComplete` took a completion back                                      |
-| `action`    | Tap on an action without `completes`, see `actionId`                       |
-| `snoozed`   | Snoozed until `until`                                                      |
-| `stopped`   | Somebody stopped the sound. The occurrence is **not** completed            |
-| `dismissed` | Somebody swiped the notification away. The occurrence is **not** completed |
-| `timeout`   | An alarm rang for 10 minutes and nobody reacted                            |
-| `missed`    | An alarm could not ring in time, for example because the phone was off     |
-| `expired`   | A reminder ended without completion                                        |
-| `degraded`  | Something did not work as promised, see `reason`                           |
+| Type        | Meaning                                                                            |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `fired`     | A stage or an alarm was due. Compare `plannedAt` and `at` to see the delay         |
+| `completed` | The occurrence is done. Exactly one per occurrence until `undoComplete`            |
+| `reopened`  | `undoComplete` took a completion back                                              |
+| `action`    | Tap on an action without `completes`, see `actionId`                               |
+| `snoozed`   | Snoozed until `until`                                                              |
+| `stopped`   | Somebody stopped the sound. The occurrence is **not** completed                    |
+| `dismissed` | Somebody swiped the notification away. The occurrence is **not** completed         |
+| `timeout`   | An alarm rang for 10 minutes and nobody reacted, 5 minutes on iOS without AlarmKit |
+| `missed`    | An alarm could not ring in time, for example because the phone was off             |
+| `expired`   | A reminder ended without completion                                                |
+| `degraded`  | Something did not work as promised, see `reason`                                   |
 
 The [API reference](api.md#alarmevent) lists all fields.
+
+## On iOS
+
+iOS runs no code when it shows a notification, and it does not tell whether the user saw it.
+
+- While the app is closed, `fired`, `timeout` and `expired` are found out later: at the next start, on
+  return to the foreground, or when the user reacts. `at` is then the planned time.
+- Without permission for notifications there is no `fired`.
+- When the user reacts while the app is closed, iOS starts the whole app in the background, including
+  its JavaScript. So `drainEvents` can already run there. Store the events in the handler, do not only
+  keep them in memory.
+- `source` is `full-screen` for reactions on an alarm of iOS 26.
+- A tap on an action always removes the notification. The next stage still comes unless the action
+  has `completes`.
 
 ## Reasons of `degraded`
 
 | Reason                                                                               | Meaning                                                  |
 | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
 | `notifications-disabled`, `channel-blocked`                                          | The user turned notifications off, completely or in part |
+| `storage-damaged`                                                                    | The stored data was unusable. Schedule everything again  |
 | `exact-alarms-not-allowed`                                                           | Android may deliver up to an hour late                   |
 | `foreground-service-not-allowed`                                                     | An insistent notification rings instead of the service   |
 | `alarm-volume-zero`                                                                  | The alarm volume is zero, nothing is audible             |
 | `sound-not-found`, `sound-not-playable`, `built-in-tone`                             | Another sound plays instead of the chosen one            |
 | `audio-blocked`, `sound-failed`                                                      | The service could not play a sound                       |
-| `registration-failed`, `notification-failed`, `processing-failed`, `item-unreadable` | An error in Android or in the stored data                |
+| `registration-failed`, `notification-failed`, `processing-failed`, `item-unreadable` | An error in the system or in the stored data             |
 
 The [reliability report](reliability.md) helps to prevent most of them.

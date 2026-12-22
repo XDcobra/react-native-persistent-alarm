@@ -29,6 +29,7 @@ const mockNative = {
   openSettings: jest.fn(async (_target: string) => {}),
   runTest: jest.fn(async (_options: string) => '{"id":"__test"}'),
   requestNotificationPermission: jest.fn(async () => 'granted'),
+  requestAlarmPermission: jest.fn(async () => 'unsupported'),
   onEvent: (listener: (event: string) => void) => {
     mockListeners.add(listener);
     return { remove: () => mockListeners.delete(listener) };
@@ -48,6 +49,7 @@ const {
   getReliability,
   getScheduled,
   openSettings,
+  requestAlarmPermission,
   requestNotificationPermission,
   runTest,
   scheduleAlarm,
@@ -157,6 +159,7 @@ describe('requests', () => {
       { id: 'notifications', status: 'ok' },
     ]);
     await expect(requestNotificationPermission()).resolves.toBe('granted');
+    await expect(requestAlarmPermission()).resolves.toBe('unsupported');
     await expect(runTest({ inSeconds: 10, level: 'loud' })).resolves.toEqual({
       id: '__test',
     });

@@ -24,9 +24,12 @@ export type TimeZonePolicy = 'follow-device' | { fixed: string };
 /**
  * - `quiet`: notification without sound
  * - `normal`: notification with the usual notification sound
- * - `loud`: rings for 30 seconds, even when the phone is silent
+ * - `loud`: rings for 30 seconds, on Android even when the phone is silent
  * - `alarm`: rings until somebody reacts, for at most 10 minutes, with a full
  *   screen view over the lock screen
+ *
+ * On iOS `alarm` needs iOS 26 and `requestAlarmPermission`. Otherwise it is a
+ * notification with a sound, repeated every minute for 5 minutes.
  */
 export type Level = 'quiet' | 'normal' | 'loud' | 'alarm';
 
@@ -54,17 +57,22 @@ interface CommonOptions {
   /** Default: `follow-device`. */
   timeZone?: TimeZonePolicy;
   /**
-   * `default` is the alarm sound of the phone. Otherwise the name of a file in
-   * `android/app/src/main/res/raw` without its extension, or a content URI.
+   * `default` is the alarm sound of the phone, on iOS a tone of this library.
+   * Otherwise the name of a file without its extension, in
+   * `android/app/src/main/res/raw` and in the iOS app bundle (`caf`, `wav` or
+   * `aiff`, less than 30 seconds). Android also takes a content URI.
    */
   sound?: 'default' | 'silent' | (string & {});
-  /** Whether the levels `loud` and `alarm` vibrate. Default: true. */
+  /**
+   * Whether the levels `loud` and `alarm` vibrate. Default: true. Android only,
+   * on iOS the user decides in the settings of the phone.
+   */
   vibrate?: boolean;
   /** Adds a snooze button. */
   snoozeMinutes?: number;
   /** What a locked phone shows. Default: `full`. Android only. */
   lockScreen?: 'full' | 'title-only' | 'hidden';
-  /** Colors of the full screen view. */
+  /** Colors of the full screen view. iOS only uses `accent`. */
   theme?: Theme;
 }
 
@@ -128,7 +136,15 @@ export type ReliabilityIssueId =
   | 'vendor-sleep-list'
   | 'background-restricted'
   | 'alarm-volume'
-  | 'sound';
+  | 'sound'
+  /** iOS: whether `loud` and `alarm` may break through a Focus. */
+  | 'time-sensitive'
+  /** iOS 26 and newer: whether `alarm` may use the alarms of the system. */
+  | 'alarm-kit'
+  /** iOS: a problem when the planned notifications end within two days. */
+  | 'notification-supply'
+  /** iOS: a problem when another delegate receives the taps on notifications. */
+  | 'notification-delegate';
 
 export interface ReliabilityIssue {
   id: ReliabilityIssueId;
@@ -146,7 +162,11 @@ export interface ScheduleResult {
   precision: 'exact' | 'inexact';
   /** Whether at least one stage is audible while the phone is silent. */
   breaksThroughSilent: boolean;
-  /** The last occurrence, or null when the schedule never ends. */
+  /**
+   * The last occurrence, or null when the schedule never ends. iOS only keeps a
+   * limited number of notifications, so there it is the occurrence up to which
+   * everything is planned. Every start of the app plans further ahead.
+   */
   scheduledUntil: string | null;
   /** The occurrence that fires next, or null when nothing is left to fire. */
   nextOccurrence: string | null;
@@ -184,7 +204,10 @@ export type AlarmEventType =
   | 'snoozed'
   | 'stopped'
   | 'dismissed'
-  /** An alarm rang for 10 minutes without a reaction. */
+  /**
+   * An alarm rang for 10 minutes without a reaction. On iOS without
+   * `requestAlarmPermission` it rings for 5 minutes.
+   */
   | 'timeout'
   /** An alarm could not ring in time, for example because the phone was off. */
   | 'missed'
@@ -235,3 +258,12 @@ export interface TestOptions {
  * - `blocked`: only the user can change it, see `openSettings('notifications')`
  */
 export type NotificationPermission = 'granted' | 'denied' | 'blocked';
+
+/**
+ * - `granted`: alarms ring on time and while the phone is silent
+ * - `denied`: not allowed yet, but the app may ask again
+ * - `blocked`: only the user can change it, see `openSettings('exact-alarms')`
+ * - `unsupported`: iOS before 26, or `NSAlarmKitUsageDescription` is missing in
+ *   the Info.plist. The level `alarm` then uses notifications.
+ */
+export type AlarmPermission = NotificationPermission | 'unsupported';

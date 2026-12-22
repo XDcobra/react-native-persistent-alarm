@@ -51,12 +51,12 @@ One planned date and time is an occurrence. Its key is the planned local time, f
 
 ## Choose a level
 
-| Level    | What happens                                                                              |
-| -------- | ----------------------------------------------------------------------------------------- |
-| `quiet`  | Notification without sound                                                                |
-| `normal` | Notification with the notification sound                                                  |
-| `loud`   | Rings for 30 seconds with the alarm volume, also when the phone is silent                 |
-| `alarm`  | Rings for up to 10 minutes with the alarm volume and a full screen view on a locked phone |
+| Level    | Android                                                                                   | iOS                                                                                       |
+| -------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `quiet`  | Notification without sound                                                                | The same                                                                                  |
+| `normal` | Notification with the notification sound                                                  | The same                                                                                  |
+| `loud`   | Rings for 30 seconds with the alarm volume, also when the phone is silent                 | Notification with a sound of 29 seconds. Not audible while the iPhone is silent           |
+| `alarm`  | Rings for up to 10 minutes with the alarm volume and a full screen view on a locked phone | iOS 26: rings like an alarm of the clock app. Otherwise like `loud`, 5 times in 5 minutes |
 
 Alarms always use the level `alarm`. Stages of a reminder choose their own. Try a level on the
 phone with `runTest({ inSeconds: 10, level: 'alarm' })`.
@@ -117,24 +117,42 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
 ## Change look, sound and texts
 
 - **Colors:** `theme` sets the colors of the full screen view. The action that completes uses
-  `accent`.
-- **Sound:** `default` is the alarm sound of the phone. Use `silent`, the name of a file in
-  `android/app/src/main/res/raw`, or a content URI. Files in `raw` also work before the first unlock.
-- **Lock screen:** `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden`
-  shows a neutral text.
-- **Texts and icon:** Declare a string with the same name in your app to replace or translate a text
-  of [strings.xml](../android/src/main/res/values/strings.xml). A drawable with the name
-  `persistent_alarm_notification` replaces the icon.
+  `accent`. iOS only uses `accent`.
+- **Sound:** `default` is the alarm sound of the phone, on iOS a tone of this library. Use `silent`,
+  or the name of a file without its extension. On Android it lies in `android/app/src/main/res/raw`
+  and also works before the first unlock. On iOS it is a `caf`, `wav` or `aiff` file of less than 30
+  seconds in the app bundle. Android also takes a content URI.
+- **Vibration and lock screen (Android):** `vibrate` turns the vibration of `loud` and `alarm` off.
+  `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden` shows a neutral
+  text. On iOS the user decides both in the settings of the phone.
+- **Texts:** Declare a string with the same name in your app to replace or translate a text of
+  [strings.xml](../android/src/main/res/values/strings.xml). On iOS put these names into the
+  `Localizable.strings` of your app: `persistent_alarm_stop`, `persistent_alarm_snooze`,
+  `persistent_alarm_missed` (with `%@` for the time), `persistent_alarm_test_title`,
+  `persistent_alarm_test_body` and `persistent_alarm_test_action`.
+- **Icon (Android):** A drawable with the name `persistent_alarm_notification` replaces the icon.
+
+### Alarms of iOS 26
+
+iOS draws these alarms itself. They show the title but not the body, and have room for one button
+next to "Stop": the first action with `completes`, otherwise snooze. "Stop" only stops the sound. A
+reminder then stays in the list of notifications with all of its actions. Several alarms can ring at
+the same time, and `stopRinging` stops all of them. With `sound: 'silent'` an alarm is always a
+notification, because these alarms cannot be silent.
 
 ## Limits
 
-| What                              | Limit |
-| --------------------------------- | ----- |
-| Stages per reminder               | 50    |
-| Notifications per occurrence      | 1000  |
-| Actions per item                  | 3     |
-| Entries in `dates`                | 1000  |
-| Items registered at the same time | 400   |
+| What                                | Limit |
+| ----------------------------------- | ----- |
+| Stages per reminder                 | 50    |
+| Notifications per occurrence        | 1000  |
+| Actions per item                    | 3     |
+| Entries in `dates`                  | 1000  |
+| Items registered at once (Android)  | 400   |
+| Notifications planned at once (iOS) | 60    |
+
+iOS plans less far ahead than Android, see
+[How far ahead iOS plans](ios-setup.md#how-far-ahead-ios-plans).
 
 Android accepts 500 alarms per app. The library registers the 400 nearest items and moves the others
 up in time. A notification has room for three buttons, the full screen view shows all of them.

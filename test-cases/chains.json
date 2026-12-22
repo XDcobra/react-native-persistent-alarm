@@ -1,0 +1,9 @@
+[
+  {"name": "stages are ordered by time", "stages": [{"afterMinutes": 120, "level": "loud"}, {"afterMinutes": 0, "level": "quiet"}], "triggers": [{"minute": 0, "stage": 1, "repeat": 0}, {"minute": 120, "stage": 0, "repeat": 0}]},
+  {"name": "repeats come in addition to the stage and go on during later stages", "stages": [{"afterMinutes": 0, "level": "quiet", "repeatEveryMinutes": 10, "repeatCount": 3}, {"afterMinutes": 15, "level": "normal"}], "triggers": [{"minute": 0, "stage": 0, "repeat": 0}, {"minute": 10, "stage": 0, "repeat": 1}, {"minute": 15, "stage": 1, "repeat": 0}, {"minute": 20, "stage": 0, "repeat": 2}, {"minute": 30, "stage": 0, "repeat": 3}]},
+  {"name": "the louder stage wins when two meet", "stages": [{"afterMinutes": 10, "level": "loud"}, {"afterMinutes": 0, "level": "quiet", "repeatEveryMinutes": 10, "repeatCount": 2}], "triggers": [{"minute": 0, "stage": 1, "repeat": 0}, {"minute": 10, "stage": 0, "repeat": 0}, {"minute": 20, "stage": 1, "repeat": 2}]},
+  {"name": "between equal levels the later stage wins", "stages": [{"afterMinutes": 0, "level": "normal"}, {"afterMinutes": 0, "level": "normal"}], "triggers": [{"minute": 0, "stage": 1, "repeat": 0}]},
+  {"name": "the chain ends when the next occurrence starts", "stages": [{"afterMinutes": 0, "level": "quiet"}, {"afterMinutes": 60, "level": "normal"}, {"afterMinutes": 61, "level": "loud"}], "endMinute": 60, "triggers": [{"minute": 0, "stage": 0, "repeat": 0}]},
+  {"name": "repeats end with the chain", "stages": [{"afterMinutes": 0, "level": "quiet", "repeatEveryMinutes": 30, "repeatCount": 10}], "endMinute": 60, "triggers": [{"minute": 0, "stage": 0, "repeat": 0}, {"minute": 30, "stage": 0, "repeat": 1}]},
+  {"name": "a chain without a stage before its end is empty", "stages": [{"afterMinutes": 60, "level": "quiet"}], "endMinute": 60, "triggers": []}
+]

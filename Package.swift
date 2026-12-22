@@ -1,13 +1,12 @@
 // swift-tools-version: 6.0
 
-import Foundation
 import PackageDescription
 
 let package = Package(
   name: "PersistentAlarm",
   platforms: [.iOS("15.1")],
   products: [
-    .library(name: "PersistentAlarm", targets: ["PersistentAlarm"]),
+    .library(name: "PersistentAlarm", targets: ["PersistentAlarm", "PersistentAlarmSwift"]),
   ],
   dependencies: [
     .package(name: "ReactNative", path: "../../../../xcframeworks"),
@@ -22,17 +21,25 @@ let package = Package(
         .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"),
         .product(name: "ReactAppHeaders", package: "React-GeneratedCode"),
       ],
-      path: ".",
-      exclude: ["example", "node_modules"].filter {
-        FileManager.default.fileExists(atPath: "\(Context.packageDirectory)/\($0)")
-      },
-      sources: ["ios"],
-      publicHeadersPath: "ios/include",
+      path: "ios/Bridge",
+      publicHeadersPath: "include",
       cxxSettings: [
         .define("DEBUG", .when(configuration: .debug)),
         .define("NDEBUG", .when(configuration: .release)),
       ]
     ),
+    // A target cannot mix Swift and Objective-C++, so Swift has one of its own.
+    .target(
+      name: "PersistentAlarmSwift",
+      dependencies: ["PersistentAlarm"],
+      path: "ios",
+      exclude: ["Bridge"],
+      sources: ["Core", "Notifications", "App"],
+      linkerSettings: [
+        .linkedLibrary("sqlite3"),
+      ]
+    ),
   ],
+  swiftLanguageModes: [.v5],
   cxxLanguageStandard: .cxx20
 )

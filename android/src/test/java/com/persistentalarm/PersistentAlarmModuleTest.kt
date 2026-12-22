@@ -182,6 +182,13 @@ class PersistentAlarmModuleTest {
   }
 
   @Test
+  fun `the permission for alarms follows the setting of the phone`() {
+    assertEquals("granted", ask { module.requestAlarmPermission(it) }.value)
+    ShadowAlarmManager.setCanScheduleExactAlarms(false)
+    assertEquals("blocked", ask { module.requestAlarmPermission(it) }.value)
+  }
+
+  @Test
   fun `the reliability report is a list`() {
     val report = list { module.getReliability(it) }
     assertEquals("notifications", report.getJSONObject(0).getString("id"))

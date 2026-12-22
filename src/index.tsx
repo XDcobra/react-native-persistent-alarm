@@ -2,6 +2,7 @@ import { native } from './native';
 import type {
   AlarmEvent,
   AlarmOptions,
+  AlarmPermission,
   NotificationPermission,
   ReliabilityReport,
   ReminderOptions,
@@ -167,7 +168,15 @@ export async function runTest(options: TestOptions): Promise<ScheduleResult> {
   return JSON.parse(await native.runTest(JSON.stringify(options)));
 }
 
-/** Asks for permission to show notifications. Needed since Android 13. */
+/** Asks for permission to show notifications. Needed since Android 13 and on iOS. */
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
   return (await native.requestNotificationPermission()) as NotificationPermission;
+}
+
+/**
+ * Asks for permission to ring as an alarm. Shows a dialog on iOS 26 and newer.
+ * Android has no dialog for it, there `openSettings('exact-alarms')` helps.
+ */
+export async function requestAlarmPermission(): Promise<AlarmPermission> {
+  return (await native.requestAlarmPermission()) as AlarmPermission;
 }

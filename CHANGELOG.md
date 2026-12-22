@@ -6,6 +6,6 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
-- Alarms and reminders with stages on Android.
+- Alarms and reminders with stages on Android and iOS. On iOS 26 and newer an alarm rings through AlarmKit when the user allows it.
 - Events that are stored while the app is closed.
 - A report of the phone settings that can delay or silence an alarm.
