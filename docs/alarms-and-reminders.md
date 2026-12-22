@@ -118,10 +118,11 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
 
 - **Colors:** `theme` sets the colors of the full screen view. The action that completes uses
   `accent`. iOS only uses `accent`.
-- **Sound:** `default` is the alarm sound of the phone, on iOS a tone of this library. Use `silent`,
-  or the name of a file without its extension. On Android it lies in `android/app/src/main/res/raw`
-  and also works before the first unlock. On iOS it is a `caf`, `wav` or `aiff` file of less than 30
-  seconds in the app bundle. Android also takes a content URI.
+- **Sound:** `default` is the alarm sound of the phone, on iOS a tone of this library. `silent` turns
+  the sound of all levels off. Or use the name of a file without its extension. On Android it lies in
+  `android/app/src/main/res/raw`, also works before the first unlock, and only applies to `loud` and
+  `alarm`. On iOS it is a `caf`, `wav` or `aiff` file of less than 30 seconds in the app bundle.
+  Android also takes a content URI.
 - **Vibration and lock screen (Android):** `vibrate` turns the vibration of `loud` and `alarm` off.
   `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden` shows a neutral
   text. On iOS the user decides both in the settings of the phone.

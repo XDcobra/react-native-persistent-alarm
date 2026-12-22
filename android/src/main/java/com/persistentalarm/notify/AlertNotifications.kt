@@ -184,7 +184,13 @@ internal class AlertNotifications(
     fun channelOf(content: AlertContent, style: AlertStyle): ChannelKind =
       when (style) {
         AlertStyle.NORMAL,
-        AlertStyle.RINGING -> ChannelKind.of(content.level)
+        AlertStyle.RINGING ->
+          // The sound belongs to this channel, for the other levels the ringing service plays it.
+          if (content.level == Level.NORMAL && content.sound == Sound.Silent) {
+            ChannelKind.QUIET
+          } else {
+            ChannelKind.of(content.level)
+          }
         AlertStyle.SILENT,
         AlertStyle.MISSED -> ChannelKind.QUIET
         // An item that asked for silence must not become loud because the service could not start.

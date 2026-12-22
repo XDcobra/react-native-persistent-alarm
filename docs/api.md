@@ -37,8 +37,9 @@ function scheduleReminder(options: ReminderOptions): Promise<ScheduleResult>;
 ```
 
 Schedules a reminder, or replaces the item with the same `id`. Stages in the past do not fire. An
-occurrence that is already completed stays completed. Takes the [common options](#common-options)
-and:
+occurrence whose time has passed does not start any more, not even with its later stages. An
+occurrence that is already running or completed stays so. Takes the
+[common options](#common-options) and:
 
 | Option    | Type                  | Default  | Description                                             |
 | --------- | --------------------- | -------- | ------------------------------------------------------- |
@@ -93,7 +94,8 @@ fire. Does nothing when it is already completed.
 function undoComplete(id: string, occurrence: string): Promise<void>;
 ```
 
-Takes a completion back. Stages in the future are planned again, nothing fires right away.
+Takes a completion back. Stages in the future are planned again, nothing fires right away. Does
+nothing when the occurrence is not completed.
 
 ### snooze
 
@@ -101,8 +103,11 @@ Takes a completion back. Stages in the future are planned again, nothing fires r
 function snooze(id: string, minutes: number): Promise<void>;
 ```
 
-Moves the next stage of the running occurrence by 1 to 1440 minutes from now. Rejects with
-`E_NOTHING_TO_SNOOZE` when no occurrence is running.
+Hides the running occurrence and shows its latest stage again in 1 to 1440 minutes. The chain goes on
+afterwards. When the next occurrence starts before that, the snoozed one does not come again. Rejects
+with `E_NOTHING_TO_SNOOZE` when no occurrence is running. An occurrence runs until it is completed or
+the next one starts, so it can also be one from yesterday: check `openOccurrence` of
+[`getScheduled`](#getscheduled) when that matters.
 
 ### stopRinging
 

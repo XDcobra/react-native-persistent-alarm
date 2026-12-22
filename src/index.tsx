@@ -40,8 +40,8 @@ export async function scheduleAlarm(
 /**
  * Schedules a reminder or replaces the item with the same id.
  *
- * Stages in the past do not fire. An occurrence that is already completed stays
- * completed.
+ * Stages in the past do not fire, and an occurrence whose time has passed does
+ * not start any more. One that is already running or completed stays so.
  */
 export async function scheduleReminder(
   options: ReminderOptions
@@ -62,7 +62,7 @@ export async function complete(id: string, occurrence: string): Promise<void> {
 
 /**
  * Takes a completion back. Stages in the future are planned again, nothing
- * fires right away.
+ * fires right away. Does nothing when the occurrence is not completed.
  */
 export async function undoComplete(
   id: string,
@@ -74,7 +74,8 @@ export async function undoComplete(
 }
 
 /**
- * Moves the next stage of the running occurrence. Rejects with
+ * Hides the running occurrence and shows its latest stage again after the given
+ * minutes, unless the next occurrence starts before. Rejects with
  * `E_NOTHING_TO_SNOOZE` when no occurrence is running.
  */
 export async function snooze(id: string, minutes: number): Promise<void> {

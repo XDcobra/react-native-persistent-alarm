@@ -38,7 +38,7 @@ internal class AndroidPresenter(
     return when {
       simplified -> "notification-simplified"
       silent || missed -> null
-      else -> channels.problem(ChannelKind.of(content.level))
+      else -> channels.problem(AlertNotifications.channelOf(content, style))
     }
   }
 

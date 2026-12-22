@@ -131,6 +131,18 @@ class AlertNotificationsTest {
   }
 
   @Test
+  fun `a silent item makes no sound on any level`() {
+    for (level in Level.entries) {
+      val silent = content(level).copy(sound = Sound.Silent)
+      val style = if (level.rings) AlertStyle.RINGING else AlertStyle.NORMAL
+      val shown = notifications.build(silent, style)
+      assertNull("$level", manager.getNotificationChannel(shown.channelId).sound)
+    }
+    val normal = notifications.build(content(Level.NORMAL), AlertStyle.NORMAL)
+    assertEquals(ChannelKind.NORMAL.id, normal.channelId)
+  }
+
+  @Test
   fun `the backup of a silent item makes no sound`() {
     val silent = content().copy(sound = Sound.Silent)
     val vibrating = notifications.build(silent, AlertStyle.BACKUP)
