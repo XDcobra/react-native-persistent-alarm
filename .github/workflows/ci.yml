@@ -9,9 +9,15 @@ on:
   merge_group:
     types:
       - checks_requested
+  workflow_call: # used by publish.yml, so a release runs exactly the same checks
 
+permissions:
+  contents: read
+
+# The prefix keeps this group apart from the caller's group when publish.yml
+# calls this workflow (github.workflow is the caller's name in that case).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +37,38 @@ jobs:
       - name: Typecheck files
         run: yarn typecheck
 
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Run JavaScript tests
+        run: yarn test
+
+  test-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install JDK
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Run Android unit tests
+        working-directory: example/android
+        run: ./gradlew :react-native-persistent-alarm:testDebugUnitTest --no-daemon
 
   build-library:
     runs-on: ubuntu-latest
