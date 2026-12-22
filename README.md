@@ -16,6 +16,9 @@ Reliable local alarms and persistent multi-stage reminders for React Native. No 
 | Android  | API level 26 (Android 8) and newer, New Architecture only      |
 | iOS      | Not implemented yet. Every call rejects with `E_UNSUPPORTED`   |
 
+> **In development.** There is no release on npm yet. Android has automated tests, the tests on real
+> phones are not finished. iOS is being written.
+
 ## Installation
 
 ```sh
