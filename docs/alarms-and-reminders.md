@@ -125,7 +125,10 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
 - **Vibration and lock screen (Android):** `vibrate` turns the vibration of `loud` and `alarm` off.
   `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden` shows a neutral
   text. On iOS the user decides both in the settings of the phone.
-- **Texts:** Declare a string with the same name in your app to replace or translate a text of
+- **Buttons:** `buttonTexts` names the buttons for stopping and snoozing. Use it when your app has a
+  language setting of its own. From iOS 26.1 on, "Stop" on an alarm always follows the language of
+  the iPhone.
+- **Other texts:** Declare a string with the same name in your app to replace or translate a text of
   [strings.xml](../android/src/main/res/values/strings.xml). On iOS put these names into the
   `Localizable.strings` of your app: `persistent_alarm_stop`, `persistent_alarm_snooze`,
   `persistent_alarm_missed` (with `%@` for the time), `persistent_alarm_test_title`,

@@ -48,6 +48,7 @@ struct AlertContent: Equatable {
   let actions: [Action]
   let snoozeMinutes: Int?
   let accent: Int?
+  let buttonTexts: ButtonTexts
 
   init(_ spec: ItemSpec, occurrence: String?, stageIndex: Int, repeatIndex: Int, level: Level) {
     let stage = spec.stages.indices.contains(stageIndex) ? spec.stages[stageIndex] : spec.stages[0]
@@ -63,6 +64,7 @@ struct AlertContent: Equatable {
     actions = spec.actions
     snoozeMinutes = spec.snoozeMinutes
     accent = spec.theme?.accent
+    buttonTexts = spec.buttonTexts
   }
 
   /// Everything that makes a difference on the screen.
@@ -77,7 +79,7 @@ struct AlertContent: Equatable {
     return [
       id, occurrence ?? "", kind.rawValue, "\(stageIndex).\(repeatIndex)", title, body ?? "",
       level.rawValue, soundName, snoozeMinutes.map(String.init) ?? "",
-      accent.map(String.init) ?? "",
+      accent.map(String.init) ?? "", buttonTexts.stop ?? "", buttonTexts.snooze ?? "",
     ] + buttons
   }
 }

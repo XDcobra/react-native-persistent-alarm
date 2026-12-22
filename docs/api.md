@@ -57,6 +57,7 @@ and:
 | `snoozeMinutes` | `number`                                 |                   | Adds a snooze button. 1 to 1440                                                                |
 | `lockScreen`    | `'full'`, `'title-only'` or `'hidden'`   | `'full'`          | What a locked phone shows. Android only                                                        |
 | `theme`         | `{ background, text, accent }`           |                   | Colors of the full screen view, like `#1A2B3C`. iOS only uses `accent`                         |
+| `buttonTexts`   | `{ stop?, snooze? }`                     |                   | Texts of the buttons that the library adds. By default they follow the language of the phone   |
 
 ### cancel
 

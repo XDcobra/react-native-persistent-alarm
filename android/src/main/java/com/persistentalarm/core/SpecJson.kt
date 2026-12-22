@@ -59,6 +59,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       actions = if (root.has("actions")) actions(root) else emptyList(),
       lockScreen = lockScreen(root),
       theme = theme(root),
+      buttonTexts = buttonTexts(root),
     )
   }
 
@@ -85,6 +86,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       snoozeMinutes = root.optInt("snoozeMinutes", 1..SpecLimits.MAX_SNOOZE_MINUTES),
       lockScreen = lockScreen(root),
       theme = theme(root),
+      buttonTexts = buttonTexts(root),
     )
   }
 
@@ -213,6 +215,16 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
     return Theme(node.color("background"), node.color("text"), node.color("accent"))
   }
 
+  private fun buttonTexts(root: Node): ButtonTexts {
+    if (!root.has("buttonTexts")) return ButtonTexts()
+    val node = root.child("buttonTexts")
+    node.allowOnly(setOf("stop", "snooze"))
+    return ButtonTexts(
+      stop = node.optText("stop", SpecLimits.MAX_TITLE_LENGTH),
+      snooze = node.optText("snooze", SpecLimits.MAX_TITLE_LENGTH),
+    )
+  }
+
   /** A JSON object together with its position in the input, for error messages. */
   private inner class Node(private val json: JSONObject, private val path: String) {
     fun raw(name: String): Any? = json.opt(name).takeUnless { it == JSONObject.NULL }
@@ -315,6 +327,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
         "snoozeMinutes",
         "lockScreen",
         "theme",
+        "buttonTexts",
       )
     private val WEEKDAYS =
       linkedMapOf(
@@ -364,6 +377,13 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
             .put("background", color(theme.background))
             .put("text", color(theme.text))
             .put("accent", color(theme.accent)),
+        )
+      }
+      val texts = spec.buttonTexts
+      if (texts != ButtonTexts()) {
+        json.put(
+          "buttonTexts",
+          JSONObject().putOpt("stop", texts.stop).putOpt("snooze", texts.snooze),
         )
       }
       return json

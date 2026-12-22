@@ -127,7 +127,8 @@ enum NotificationCategories {
     if content.snoozeMinutes != nil {
       actions.append(
         UNNotificationAction(
-          identifier: NotificationReaction.snooze.identifier, title: texts.snooze
+          identifier: NotificationReaction.snooze.identifier,
+          title: content.buttonTexts.snooze ?? texts.snooze
         )
       )
     }

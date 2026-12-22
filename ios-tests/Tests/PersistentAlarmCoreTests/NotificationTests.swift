@@ -217,6 +217,20 @@ final class NotificationTests: XCTestCase {
     XCTAssertEqual(try add(content()).content.categoryIdentifier, mine.identifier)
   }
 
+  func testTheAppCanNameTheSnoozeButton() throws {
+    var spec = alarm()
+    let before = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
+    spec.buttonTexts = ButtonTexts(snooze: "Schlummern")
+    let after = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
+    try system.prepareActions(for: [after])
+    XCTAssertEqual(center.categories.first?.actions.map(\.title), ["I am up", "Schlummern"])
+    // iOS has to be told about the new text of what is already planned.
+    let triggers = [before, after].map {
+      Trigger(system: .alarm, nudge: 0, at: instant(today), timing: .moment(instant(today)), content: $0)
+    }
+    XCTAssertNotEqual(triggers[0].identifier, triggers[1].identifier)
+  }
+
   func testCategoriesAreOnlySetWhenSomethingChanges() throws {
     try system.prepareActions(for: [content()])
     try system.prepareActions(for: [content()])

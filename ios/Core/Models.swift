@@ -54,6 +54,12 @@ struct Theme: Equatable {
   let accent: Int
 }
 
+/// Texts of the buttons that the library adds. Nil means the text in the language of the phone.
+struct ButtonTexts: Equatable {
+  var stop: String?
+  var snooze: String?
+}
+
 struct Action: Equatable {
   let id: String
   let title: String
@@ -88,4 +94,5 @@ struct ItemSpec: Equatable {
   var snoozeMinutes: Int?
   var lockScreen = LockScreen.full
   var theme: Theme?
+  var buttonTexts = ButtonTexts()
 }

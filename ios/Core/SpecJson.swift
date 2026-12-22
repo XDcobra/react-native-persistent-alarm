@@ -36,7 +36,7 @@ private let weekdays: [(name: String, day: Weekday)] = [
 
 private let commonKeys: Set<String> = [
   "id", "schedule", "timeZone", "actions", "sound", "vibrate", "snoozeMinutes", "lockScreen",
-  "theme",
+  "theme", "buttonTexts",
 ]
 
 /// Reads items from JSON.
@@ -70,7 +70,8 @@ struct SpecParser {
       vibrate: try root.optionalBool("vibrate") ?? true,
       snoozeMinutes: try root.optionalInt("snoozeMinutes", 1...SpecLimits.maxSnoozeMinutes),
       lockScreen: try lockScreen(root),
-      theme: try theme(root)
+      theme: try theme(root),
+      buttonTexts: try buttonTexts(root)
     )
   }
 
@@ -240,6 +241,16 @@ struct SpecParser {
       background: try node.color("background"),
       text: try node.color("text"),
       accent: try node.color("accent")
+    )
+  }
+
+  private func buttonTexts(_ root: Node) throws -> ButtonTexts {
+    guard root.has("buttonTexts") else { return ButtonTexts() }
+    let node = try root.child("buttonTexts")
+    try node.allowOnly(["stop", "snooze"])
+    return ButtonTexts(
+      stop: try node.optionalText("stop", SpecLimits.maxTitleLength),
+      snooze: try node.optionalText("snooze", SpecLimits.maxTitleLength)
     )
   }
 
@@ -420,6 +431,12 @@ enum SpecWriter {
         "text": color(theme.text),
         "accent": color(theme.accent),
       ]
+    }
+    if spec.buttonTexts != ButtonTexts() {
+      var texts: [String: String] = [:]
+      texts["stop"] = spec.buttonTexts.stop
+      texts["snooze"] = spec.buttonTexts.snooze
+      json["buttonTexts"] = texts
     }
     return json
   }

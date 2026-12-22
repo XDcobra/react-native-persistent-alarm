@@ -1,6 +1,7 @@
 package com.persistentalarm.engine
 
 import com.persistentalarm.core.Action
+import com.persistentalarm.core.ButtonTexts
 import com.persistentalarm.core.ItemKind
 import com.persistentalarm.core.Level
 import com.persistentalarm.core.LockScreen
@@ -61,6 +62,7 @@ internal data class AlertContent(
   val snoozeMinutes: Int?,
   val lockScreen: LockScreen,
   val theme: Theme?,
+  val buttonTexts: ButtonTexts = ButtonTexts(),
   val sound: Sound,
   val vibrate: Boolean,
 )

@@ -134,7 +134,8 @@ internal class AlertNotifications(
     val rings = style == AlertStyle.RINGING || style == AlertStyle.BACKUP
     val stop =
       if (rings) {
-        listOf(button(context.getString(R.string.persistent_alarm_stop), intents.stop(tap)))
+        val text = content.buttonTexts.stop ?: context.getString(R.string.persistent_alarm_stop)
+        listOf(button(text, intents.stop(tap)))
       } else {
         emptyList()
       }
@@ -158,7 +159,7 @@ internal class AlertNotifications(
       if (minutes != null && style != AlertStyle.MISSED) {
         listOf(
           button(
-            context.getString(R.string.persistent_alarm_snooze),
+            content.buttonTexts.snooze ?: context.getString(R.string.persistent_alarm_snooze),
             intents.snooze(tap.copy(snoozeMinutes = minutes)),
           )
         )

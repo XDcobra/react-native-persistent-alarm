@@ -65,6 +65,9 @@ sealed interface Sound {
 
 data class Theme(val background: Int, val text: Int, val accent: Int)
 
+/** Texts of the buttons that the library adds. Null means the text in the language of the phone. */
+data class ButtonTexts(val stop: String? = null, val snooze: String? = null)
+
 data class Action(
   val id: String,
   val title: String,
@@ -103,6 +106,7 @@ sealed interface ItemSpec {
   val snoozeMinutes: Int?
   val lockScreen: LockScreen
   val theme: Theme?
+  val buttonTexts: ButtonTexts
 }
 
 data class AlarmSpec(
@@ -117,6 +121,7 @@ data class AlarmSpec(
   override val actions: List<Action> = emptyList(),
   override val lockScreen: LockScreen = LockScreen.FULL,
   override val theme: Theme? = null,
+  override val buttonTexts: ButtonTexts = ButtonTexts(),
 ) : ItemSpec {
   override val kind: ItemKind
     get() = ItemKind.ALARM
@@ -137,6 +142,7 @@ data class ReminderSpec(
   override val snoozeMinutes: Int? = null,
   override val lockScreen: LockScreen = LockScreen.FULL,
   override val theme: Theme? = null,
+  override val buttonTexts: ButtonTexts = ButtonTexts(),
 ) : ItemSpec {
   override val kind: ItemKind
     get() = ItemKind.REMINDER

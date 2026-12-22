@@ -39,6 +39,7 @@ const COMMON_KEYS = [
   'snoozeMinutes',
   'lockScreen',
   'theme',
+  'buttonTexts',
 ];
 
 type Fields = Record<string, unknown>;
@@ -126,6 +127,15 @@ function validateCommon(root: Fields) {
       if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) {
         fail(`${path}.${name}`, 'must be a color like #1A2B3C');
       }
+    }
+  });
+  optional(root.buttonTexts, 'buttonTexts', (value, path) => {
+    const texts = object(value, path);
+    onlyKeys(texts, path, ['stop', 'snooze']);
+    for (const name of ['stop', 'snooze']) {
+      optional(texts[name], `${path}.${name}`, (entry, entryPath) =>
+        text(entry, entryPath, LIMITS.titleLength)
+      );
     }
   });
 }

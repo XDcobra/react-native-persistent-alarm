@@ -50,6 +50,13 @@ export interface Theme {
   accent: string;
 }
 
+/** Texts of the buttons that the library adds. */
+export interface ButtonTexts {
+  /** Since iOS 26.1 the system always uses its own text for alarms. */
+  stop?: string;
+  snooze?: string;
+}
+
 interface CommonOptions {
   /** Your own name for the item, unique across alarms and reminders. */
   id: string;
@@ -74,6 +81,11 @@ interface CommonOptions {
   lockScreen?: 'full' | 'title-only' | 'hidden';
   /** Colors of the full screen view. iOS only uses `accent`. */
   theme?: Theme;
+  /**
+   * For an app with a language of its own. By default the texts follow the
+   * language of the phone.
+   */
+  buttonTexts?: ButtonTexts;
 }
 
 /** Rings once per occurrence. */

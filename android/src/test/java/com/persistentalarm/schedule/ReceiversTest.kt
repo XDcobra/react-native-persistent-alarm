@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.os.Looper
 import com.persistentalarm.AlarmRuntime
 import com.persistentalarm.core.Action
+import com.persistentalarm.core.ButtonTexts
 import com.persistentalarm.core.Level
 import com.persistentalarm.core.ReminderSpec
 import com.persistentalarm.core.Schedule
@@ -91,7 +92,11 @@ class ReceiversTest {
   }
 
   /** An item whose first stage was due a moment ago but has not been delivered yet. */
-  private fun plan(level: Level = Level.QUIET): String {
+  private fun plan(
+    level: Level = Level.QUIET,
+    snoozeMinutes: Int? = null,
+    buttonTexts: ButtonTexts = ButtonTexts(),
+  ): String {
     val at = Instant.now().plusMillis(1200).truncatedTo(ChronoUnit.SECONDS)
     val local = LocalDateTime.ofInstant(at, ZoneOffset.UTC)
     runtime.engine.schedule(
@@ -104,6 +109,8 @@ class ReceiversTest {
         // The real ringing service runs in these tests, so nothing may even try to play.
         sound = Sound.Silent,
         vibrate = false,
+        snoozeMinutes = snoozeMinutes,
+        buttonTexts = buttonTexts,
       )
     )
     Thread.sleep((at.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0) + 5)
@@ -268,6 +275,22 @@ class ReceiversTest {
     assertTrue(view.get().isFinishing)
     val completed = JSONObject(runtime.engine.events(100).last { "completed" in it.json }.json)
     assertEquals("full-screen", completed.getString("source"))
+    view.destroy()
+  }
+
+  @Test
+  fun `the full screen view uses the button texts of the app`() {
+    plan(Level.ALARM, 10, ButtonTexts("Stopp", "10 Min. schlummern"))
+    deliver(runtime.intents.trigger("plants"))
+    val view = Robolectric.buildActivity(RingActivity::class.java).setup()
+    settle()
+    val buttons = buttons(view.get().window.decorView)
+    assertEquals(
+      listOf("Done", "Open", "10 Min. schlummern", "Stopp"),
+      buttons.map { it.text.toString() },
+    )
+    // A screen reader must not read the text of the library in another language.
+    assertNull(buttons.last().contentDescription)
     view.destroy()
   }
 

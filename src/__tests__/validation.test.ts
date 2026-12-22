@@ -36,6 +36,7 @@ const reminder: ReminderOptions = {
   snoozeMinutes: 10,
   lockScreen: 'title-only',
   theme: { background: '#102030', text: '#ffffff', accent: '#00FF00' },
+  buttonTexts: { stop: 'Quiet', snooze: 'Later' },
 };
 
 function errorOf(run: () => void): string {
@@ -86,6 +87,12 @@ describe('validation', () => {
     );
     expect(alarmError({ timeZone: 'Europe/Berlin' })).toBe(
       'timeZone: must be "follow-device" or { fixed: "Area/City" }'
+    );
+    expect(alarmError({ buttonTexts: { stop: ' ' } })).toBe(
+      'buttonTexts.stop: must not be empty'
+    );
+    expect(alarmError({ buttonTexts: { cancel: 'x' } })).toBe(
+      'buttonTexts.cancel: is not a known option'
     );
     expect(reminderError({ theme: { background: 'red' } })).toBe(
       'theme.background: must be a color like #1A2B3C'

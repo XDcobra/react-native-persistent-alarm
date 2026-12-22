@@ -3,6 +3,7 @@ package com.persistentalarm.notify
 import android.app.Notification
 import android.app.NotificationManager
 import com.persistentalarm.core.Action
+import com.persistentalarm.core.ButtonTexts
 import com.persistentalarm.core.ItemKind
 import com.persistentalarm.core.Level
 import com.persistentalarm.core.LockScreen
@@ -77,6 +78,15 @@ class AlertNotificationsTest {
     assertEquals(listOf("Later", "Skip", "Done"), titles(notifications.build(content(), AlertStyle.NORMAL)))
     assertEquals(listOf("Stop", "Done", "Later"), titles(notifications.build(content(), AlertStyle.RINGING)))
     assertEquals(listOf("Done"), titles(notifications.build(content(), AlertStyle.MISSED)))
+  }
+
+  @Test
+  fun `the app can name the buttons for stopping and snoozing`() {
+    val named =
+      content().copy(actions = emptyList(), buttonTexts = ButtonTexts("Stopp", "Schlummern"))
+    assertEquals(listOf("Stopp", "Schlummern"), titles(notifications.build(named, AlertStyle.RINGING)))
+    val one = named.copy(buttonTexts = ButtonTexts(snooze = "Schlummern"))
+    assertEquals(listOf("Stop", "Schlummern"), titles(notifications.build(one, AlertStyle.RINGING)))
   }
 
   @Test

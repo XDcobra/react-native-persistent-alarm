@@ -173,20 +173,23 @@ class RingActivity : Activity() {
     }
     content.snoozeMinutes?.let { minutes ->
       val label =
-        resources.getQuantityString(R.plurals.persistent_alarm_snooze_minutes, minutes, minutes)
+        content.buttonTexts.snooze
+          ?: resources.getQuantityString(R.plurals.persistent_alarm_snooze_minutes, minutes, minutes)
       val button = button(label, Color.TRANSPARENT, colors.text, colors.text)
       button.setOnClickListener { snooze(content, minutes) }
       column.addView(button, row(top = 32))
     }
     val stop =
       button(
-        getString(R.string.persistent_alarm_stop),
+        content.buttonTexts.stop ?: getString(R.string.persistent_alarm_stop),
         withAlpha(colors.text, 0x2E),
         colors.text,
         null,
         large = true,
       )
-    stop.contentDescription = getString(R.string.persistent_alarm_stop_description)
+    if (content.buttonTexts.stop == null) {
+      stop.contentDescription = getString(R.string.persistent_alarm_stop_description)
+    }
     stop.setOnClickListener { stop(content) }
 
     val scroll =

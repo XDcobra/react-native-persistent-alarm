@@ -78,7 +78,7 @@
       let content = trigger.content
       let button = secondButton(content)
       let attributes = AlarmAttributes<Details>(
-        presentation: AlarmPresentation(alert: alert(content.title, button?.look)),
+        presentation: AlarmPresentation(alert: alert(content, button?.look)),
         tintColor: color(content.accent ?? AlarmKitSystem.defaultTint)
       )
       return .alarm(
@@ -109,24 +109,28 @@
       if let action = content.actions.first(where: \.completes) {
         return (button(action.title, "checkmark"), .act(action.id))
       }
-      return content.snoozeMinutes == nil ? nil : (button(texts.snooze, "zzz"), .snooze)
+      if content.snoozeMinutes == nil { return nil }
+      return (button(content.buttonTexts.snooze ?? texts.snooze, "zzz"), .snooze)
     }
 
     private func button(_ title: String, _ image: String) -> AlarmButton {
       AlarmButton(text: plain(title), textColor: .white, systemImageName: image)
     }
 
-    private func alert(_ title: String, _ button: AlarmButton?) -> AlarmPresentation.Alert {
+    private func alert(
+      _ content: AlertContent,
+      _ button: AlarmButton?
+    ) -> AlarmPresentation.Alert {
       // `.countdown` would need a widget extension in the app, so the intent plans a new alarm.
       let behavior: AlarmPresentation.Alert.SecondaryButtonBehavior? = button == nil ? nil : .custom
       if #available(iOS 26.1, *) {
         return AlarmPresentation.Alert(
-          title: plain(title), secondaryButton: button, secondaryButtonBehavior: behavior
+          title: plain(content.title), secondaryButton: button, secondaryButtonBehavior: behavior
         )
       }
       return AlarmPresentation.Alert(
-        title: plain(title),
-        stopButton: self.button(texts.stop, "stop.fill"),
+        title: plain(content.title),
+        stopButton: self.button(content.buttonTexts.stop ?? texts.stop, "stop.fill"),
         secondaryButton: button,
         secondaryButtonBehavior: behavior
       )
