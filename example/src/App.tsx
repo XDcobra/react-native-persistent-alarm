@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   AppState,
   Pressable,
@@ -153,6 +153,7 @@ export default function App() {
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
       testID="screen"
     >
       <StatusBar barStyle="dark-content" />
@@ -161,142 +162,178 @@ export default function App() {
         {message}
       </Text>
 
-      <View style={styles.row}>
-        <Text style={styles.rowText}>Silent, without vibration</Text>
-        <Switch
-          accessibilityLabel="Silent, without vibration"
-          onValueChange={setSilent}
-          testID="silent"
-          value={silent}
+      <Section title="Try it">
+        <Button
+          id="alarm-in-1-minute"
+          title="Alarm in 1 minute"
+          onPress={alarmInOneMinute}
         />
-      </View>
-      <Button
-        id="alarm-in-1-minute"
-        title="Alarm in 1 minute"
-        onPress={alarmInOneMinute}
-      />
-      <Button
-        id="reminder-chain"
-        title="Reminder chain"
-        onPress={reminderChain}
-      />
-      <Button
-        id="test-in-10-seconds"
-        title="Test in 10 seconds"
-        onPress={() =>
-          schedule(() =>
-            runTest({ inSeconds: 10, level: silent ? 'quiet' : 'alarm' })
-          )
-        }
-      />
-      <Button id="cancel-all" title="Cancel all" onPress={cancelAll} />
-
-      <Text style={styles.heading}>Reliability</Text>
-      <Button
-        id="request-notifications"
-        title="Allow notifications"
-        small
-        onPress={() =>
-          run(async () => {
-            const result = await requestNotificationPermission();
-            await refresh();
-            return `Notifications: ${result}`;
-          })
-        }
-      />
-      {reliability.map(({ id, status, settings }) => (
-        <View key={id} style={styles.row} testID={`reliability-${id}`}>
-          <Text style={[styles.rowText, styles[status]]}>
-            {id}: {status}
-          </Text>
-          {settings && status !== 'ok' ? (
-            <Button
-              id={`fix-${id}`}
-              title="Fix"
-              small
-              onPress={() => run(() => openSettings(settings))}
-            />
-          ) : null}
+        <Button
+          id="reminder-chain"
+          title="Reminder with 4 stages"
+          onPress={reminderChain}
+        />
+        <Button
+          id="test-in-10-seconds"
+          title="Test in 10 seconds"
+          kind="secondary"
+          onPress={() =>
+            schedule(() =>
+              runTest({ inSeconds: 10, level: silent ? 'quiet' : 'alarm' })
+            )
+          }
+        />
+        <View style={styles.row}>
+          <Text style={styles.rowText}>Silent, without vibration</Text>
+          <Switch
+            accessibilityLabel="Silent, without vibration"
+            onValueChange={setSilent}
+            testID="silent"
+            thumbColor="#FFFFFF"
+            trackColor={{ true: '#0F7B4B', false: '#829AB1' }}
+            value={silent}
+          />
         </View>
-      ))}
+      </Section>
 
-      <Text style={styles.heading}>Planned</Text>
-      <View testID="scheduled-list">
-        {scheduled.length === 0 ? <Text>Nothing</Text> : null}
-        {scheduled.map((item) => {
-          const occurrence = item.openOccurrence ?? item.nextOccurrence;
-          return (
-            <View
-              key={item.id}
-              style={styles.row}
-              testID={`scheduled-${item.id}`}
-            >
-              <Text style={styles.rowText}>
-                {item.id} ({item.precision}){'\n'}
-                next: {time(item.nextTriggerAt)} {item.nextLevel ?? ''}
-                {'\n'}
-                running: {item.openOccurrence ?? 'no'}
-              </Text>
-              {occurrence ? (
-                <Button
-                  id={`complete-${item.id}`}
-                  title="Complete"
-                  small
-                  onPress={() => toggle(complete, item.id, occurrence)}
-                />
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
+      <Section
+        title="Planned"
+        action={{ id: 'cancel-all', title: 'Cancel all', onPress: cancelAll }}
+      >
+        <View testID="scheduled-list">
+          {scheduled.length === 0 ? (
+            <Text style={styles.empty}>Nothing is planned.</Text>
+          ) : null}
+          {scheduled.map((item) => {
+            const occurrence = item.openOccurrence ?? item.nextOccurrence;
+            return (
+              <View
+                key={item.id}
+                style={styles.row}
+                testID={`scheduled-${item.id}`}
+              >
+                <Text style={styles.rowText}>
+                  <Text style={styles.strong}>{item.id}</Text> ({item.precision}
+                  ){'\n'}
+                  next: {time(item.nextTriggerAt)} {item.nextLevel ?? ''}
+                  {'\n'}
+                  running: {item.openOccurrence ?? 'no'}
+                </Text>
+                {occurrence ? (
+                  <Button
+                    id={`complete-${item.id}`}
+                    title="Complete"
+                    kind="small"
+                    onPress={() => toggle(complete, item.id, occurrence)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      </Section>
 
-      <Text style={styles.heading}>Events</Text>
-      <Button
-        id="clear-log"
-        title="Clear log"
-        small
-        onPress={() => setLog([])}
-      />
-      <View testID="event-log">
-        {log.map((event) => {
-          const { eventId, id, occurrence } = event;
-          return (
-            <View key={eventId} style={styles.row} testID="event">
-              <Text style={styles.rowText}>{line(event)}</Text>
-              {event.type === 'completed' && id && occurrence ? (
-                <Button
-                  id={`undo-${eventId}`}
-                  title="Undo"
-                  small
-                  onPress={() => toggle(undoComplete, id, occurrence)}
-                />
-              ) : null}
-            </View>
-          );
-        })}
-      </View>
+      <Section
+        title="Events"
+        action={{ id: 'clear-log', title: 'Clear', onPress: () => setLog([]) }}
+      >
+        <View testID="event-log">
+          {log.length === 0 ? (
+            <Text style={styles.empty}>Nothing has happened yet.</Text>
+          ) : null}
+          {log.map((event) => {
+            const { eventId, id, occurrence } = event;
+            return (
+              <View key={eventId} style={styles.row} testID="event">
+                <Text style={styles.rowText}>{line(event)}</Text>
+                {event.type === 'completed' && id && occurrence ? (
+                  <Button
+                    id={`undo-${eventId}`}
+                    title="Undo"
+                    kind="small"
+                    onPress={() => toggle(undoComplete, id, occurrence)}
+                  />
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      </Section>
+
+      <Section
+        title="Reliability"
+        action={{
+          id: 'request-notifications',
+          title: 'Allow notifications',
+          onPress: () =>
+            run(async () => {
+              const result = await requestNotificationPermission();
+              await refresh();
+              return `Notifications: ${result}`;
+            }),
+        }}
+      >
+        {reliability.map(({ id, status, settings }) => (
+          <View key={id} style={styles.row} testID={`reliability-${id}`}>
+            <View style={[styles.dot, dots[status]]} />
+            <Text style={styles.rowText}>{id}</Text>
+            {settings && status !== 'ok' ? (
+              <Button
+                id={`fix-${id}`}
+                title="Fix"
+                kind="small"
+                onPress={() => run(() => openSettings(settings))}
+              />
+            ) : (
+              <Text style={styles.status}>{status}</Text>
+            )}
+          </View>
+        ))}
+      </Section>
     </ScrollView>
+  );
+}
+
+function Section(props: {
+  title: string;
+  action?: { id: string; title: string; onPress: () => void };
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {props.title}
+        </Text>
+        {props.action ? <Button {...props.action} kind="small" /> : null}
+      </View>
+      {props.children}
+    </View>
   );
 }
 
 function Button(props: {
   id: string;
   title: string;
-  small?: boolean;
+  kind?: 'primary' | 'secondary' | 'small';
   onPress: () => void;
 }) {
+  const primary = (props.kind ?? 'primary') === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.button,
-        props.small && styles.small,
+        !primary && styles.secondary,
+        props.kind === 'small' && styles.small,
         pressed && styles.pressed,
       ]}
       testID={props.id}
     >
-      <Text style={styles.buttonText}>{props.title}</Text>
+      <Text style={[styles.buttonText, !primary && styles.secondaryText]}>
+        {props.title}
+      </Text>
     </Pressable>
   );
 }
@@ -353,42 +390,50 @@ function localTime(inSeconds: number): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FFFFFF' },
-  content: {
+  screen: { flex: 1, backgroundColor: '#F0F4F8' },
+  content: { gap: 12, padding: 16, paddingBottom: 64 },
+  title: { fontSize: 28, fontWeight: '700', color: '#102A43' },
+  message: { fontSize: 15, color: '#334E68' },
+  section: {
     gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: (StatusBar.currentHeight ?? 48) + 16,
-    paddingBottom: 64,
+    borderRadius: 16,
+    padding: 16,
+    backgroundColor: '#FFFFFF',
   },
-  title: { fontSize: 24, fontWeight: '700', color: '#102A43' },
-  heading: {
-    marginTop: 16,
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#102A43',
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  message: { color: '#334E68' },
+  heading: { fontSize: 18, fontWeight: '600', color: '#102A43' },
+  empty: { fontSize: 15, color: '#486581' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     minHeight: 48,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#BCCCDC',
   },
-  rowText: { flex: 1, fontSize: 13, color: '#243B53' },
+  rowText: { flex: 1, fontSize: 15, color: '#243B53' },
+  strong: { fontWeight: '600' },
+  status: { fontSize: 15, color: '#486581' },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   button: {
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
     paddingHorizontal: 16,
-    backgroundColor: '#243B53',
+    backgroundColor: '#102A43',
   },
-  small: { alignSelf: 'center' },
+  secondary: { backgroundColor: '#D9E2EC' },
+  small: { paddingHorizontal: 12 },
   pressed: { opacity: 0.7 },
-  buttonText: { color: '#FFFFFF', fontWeight: '600' },
-  ok: { color: '#0F7B4B' },
-  problem: { color: '#BA2525', fontWeight: '600' },
-  unknown: { color: '#8D5B00' },
+  buttonText: { fontSize: 15, color: '#FFFFFF', fontWeight: '600' },
+  secondaryText: { color: '#102A43' },
+});
+
+const dots = StyleSheet.create({
+  ok: { backgroundColor: '#0F7B4B' },
+  problem: { backgroundColor: '#BA2525' },
+  unknown: { backgroundColor: '#F0B429' },
 });
