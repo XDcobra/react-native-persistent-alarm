@@ -1,0 +1,237 @@
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+
+/**
+ * When something takes place, in local time without a time zone.
+ *
+ * Times look like `08:00` or `08:00:30`. A time that is skipped by a daylight
+ * saving change moves to the first valid moment after the gap. A time that
+ * happens twice means the first of the two.
+ */
+export type Schedule =
+  /** Once, for example `2026-12-22T08:00`. */
+  | { type: 'once'; at: string }
+  /** Every week on the given days. */
+  | { type: 'weekly'; time: string; days: Weekday[] }
+  /** On the given dates, for example `2026-12-22`. For irregular patterns. */
+  | { type: 'dates'; time: string; dates: string[] };
+
+/**
+ * `follow-device` keeps the local time when the user travels. A fixed IANA time
+ * zone such as `{ fixed: 'Europe/Berlin' }` keeps the moment.
+ */
+export type TimeZonePolicy = 'follow-device' | { fixed: string };
+
+/**
+ * - `quiet`: notification without sound
+ * - `normal`: notification with the usual notification sound
+ * - `loud`: rings for 30 seconds, even when the phone is silent
+ * - `alarm`: rings until somebody reacts, for at most 10 minutes, with a full
+ *   screen view over the lock screen
+ */
+export type Level = 'quiet' | 'normal' | 'loud' | 'alarm';
+
+/** A button on the notification and on the full screen view. */
+export interface Action {
+  id: string;
+  title: string;
+  /** Completes the occurrence and ends its chain. Default: false. */
+  completes?: boolean;
+  /** Opens the app after the tap. Default: false. */
+  opensApp?: boolean;
+}
+
+/** Colors like `#1A2B3C`. */
+export interface Theme {
+  background: string;
+  text: string;
+  accent: string;
+}
+
+interface CommonOptions {
+  /** Your own name for the item, unique across alarms and reminders. */
+  id: string;
+  schedule: Schedule;
+  /** Default: `follow-device`. */
+  timeZone?: TimeZonePolicy;
+  /**
+   * `default` is the alarm sound of the phone. Otherwise the name of a file in
+   * `android/app/src/main/res/raw` without its extension, or a content URI.
+   */
+  sound?: 'default' | 'silent' | (string & {});
+  /** Whether the levels `loud` and `alarm` vibrate. Default: true. */
+  vibrate?: boolean;
+  /** Adds a snooze button. */
+  snoozeMinutes?: number;
+  /** What a locked phone shows. Default: `full`. Android only. */
+  lockScreen?: 'full' | 'title-only' | 'hidden';
+  /** Colors of the full screen view. */
+  theme?: Theme;
+}
+
+/** Rings once per occurrence. */
+export interface AlarmOptions extends CommonOptions {
+  title: string;
+  body?: string;
+  /** At most three. */
+  actions?: Action[];
+}
+
+/** One step of a reminder chain. */
+export interface Stage {
+  /** Minutes after the planned time. */
+  afterMinutes: number;
+  title: string;
+  body?: string;
+  level: Level;
+  /**
+   * Shows the stage again every so many minutes, `repeatCount` more times.
+   * Both have to be set together. The repeats go on when a later stage starts.
+   */
+  repeatEveryMinutes?: number;
+  repeatCount?: number;
+}
+
+/** Reminds in stages until somebody completes the occurrence. */
+export interface ReminderOptions extends CommonOptions {
+  /** The chain ends early when the next occurrence starts. */
+  stages: Stage[];
+  /** At most three. Only an action with `completes` ends the chain. */
+  actions: Action[];
+}
+
+export type SettingsTarget =
+  | 'notifications'
+  | 'channel-quiet'
+  | 'channel-normal'
+  | 'channel-loud'
+  | 'channel-alarm'
+  | 'channel-backup'
+  | 'channel-backup-vibration'
+  | 'exact-alarms'
+  | 'full-screen-intent'
+  | 'battery-optimization'
+  | 'vendor-sleep-list'
+  | 'sound'
+  | 'app-details';
+
+export type ReliabilityIssueId =
+  | 'notifications'
+  | 'channel-quiet'
+  | 'channel-normal'
+  | 'channel-loud'
+  | 'channel-alarm'
+  | 'channel-backup'
+  | 'channel-backup-vibration'
+  | 'exact-alarms'
+  | 'full-screen-intent'
+  | 'battery-optimization'
+  | 'vendor-sleep-list'
+  | 'background-restricted'
+  | 'alarm-volume'
+  | 'sound';
+
+export interface ReliabilityIssue {
+  id: ReliabilityIssueId;
+  /** `unknown` means that the phone does not tell. */
+  status: 'ok' | 'problem' | 'unknown';
+  /** Pass it to `openSettings` to let the user fix it. */
+  settings?: SettingsTarget;
+}
+
+export type ReliabilityReport = ReliabilityIssue[];
+
+export interface ScheduleResult {
+  id: string;
+  /** `inexact` means that the phone may deliver up to an hour late. */
+  precision: 'exact' | 'inexact';
+  /** Whether at least one stage is audible while the phone is silent. */
+  breaksThroughSilent: boolean;
+  /** The last occurrence, or null when the schedule never ends. */
+  scheduledUntil: string | null;
+  /** The occurrence that fires next, or null when nothing is left to fire. */
+  nextOccurrence: string | null;
+  /** Milliseconds since 1970. */
+  nextTriggerAt: number | null;
+  /** Everything that currently keeps this item from working as intended. */
+  warnings: ReliabilityIssue[];
+}
+
+export interface ScheduledItem {
+  id: string;
+  type: 'alarm' | 'reminder';
+  nextOccurrence: string | null;
+  /** Milliseconds since 1970. */
+  nextTriggerAt: number | null;
+  nextLevel: Level | null;
+  precision: 'exact' | 'inexact';
+  /** The occurrence that has started and is not completed yet. */
+  openOccurrence: string | null;
+  /** Milliseconds since 1970. */
+  snoozedUntil: number | null;
+  /** The options it was scheduled with, including defaults. */
+  options: AlarmOptions | ReminderOptions;
+}
+
+export type AlarmEventType =
+  /** Shown or ringing. */
+  | 'fired'
+  /** Completed. Exactly one per occurrence until `undoComplete` is called. */
+  | 'completed'
+  /** Taken back with `undoComplete`. */
+  | 'reopened'
+  /** Tap on an action without `completes`. */
+  | 'action'
+  | 'snoozed'
+  | 'stopped'
+  | 'dismissed'
+  /** An alarm rang for 10 minutes without a reaction. */
+  | 'timeout'
+  /** An alarm could not ring in time, for example because the phone was off. */
+  | 'missed'
+  /** The chain of a reminder ended without completion. */
+  | 'expired'
+  /** Something did not work as promised, see `reason`. */
+  | 'degraded';
+
+export interface AlarmEvent {
+  /** Unique. Events can arrive more than once, so skip ids you know. */
+  eventId: string;
+  type: AlarmEventType;
+  /** Null when the event concerns all items. */
+  id: string | null;
+  /** Planned local time, for example `2026-12-22T08:00`. */
+  occurrence?: string;
+  /** When it happened, in milliseconds since 1970. */
+  at: number;
+  /** When it was planned, in milliseconds since 1970. */
+  plannedAt?: number;
+  /** Index in `stages`. */
+  stage?: number;
+  /** 0 for the stage itself, then 1, 2, … for its repeats. */
+  repeat?: number;
+  level?: Level;
+  /** Number of earlier stages that were due as well and are covered by this one. */
+  merged?: number;
+  source?: 'app' | 'notification' | 'full-screen';
+  actionId?: string;
+  /** End of a snooze, in milliseconds since 1970. */
+  until?: number;
+  /** Set for `degraded` and for some `expired` events. */
+  reason?: string;
+}
+
+export interface Subscription {
+  remove(): void;
+}
+
+export interface TestOptions {
+  inSeconds: number;
+  level: Level;
+}
+
+/**
+ * - `granted`: notifications are allowed
+ * - `denied`: refused, but the app may ask again
+ * - `blocked`: only the user can change it, see `openSettings('notifications')`
+ */
+export type NotificationPermission = 'granted' | 'denied' | 'blocked';

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An app can translate or replace every text by declaring a string with the same name. -->
+<resources>
+    <string name="persistent_alarm_channel_quiet">Quiet reminders</string>
+    <string name="persistent_alarm_channel_normal">Reminders</string>
+    <string name="persistent_alarm_channel_loud">Loud reminders</string>
+    <string name="persistent_alarm_channel_alarm">Alarms</string>
+    <string name="persistent_alarm_channel_backup">Alarms (backup sound)</string>
+    <string name="persistent_alarm_channel_backup_vibration">Alarms (backup vibration)</string>
+    <string name="persistent_alarm_stop">Stop</string>
+    <string name="persistent_alarm_stop_description">Stop ringing</string>
+    <string name="persistent_alarm_snooze">Snooze</string>
+    <plurals name="persistent_alarm_snooze_minutes">
+        <item quantity="one">Snooze %1$d minute</item>
+        <item quantity="other">Snooze %1$d minutes</item>
+    </plurals>
+    <string name="persistent_alarm_missed">Missed at %1$s</string>
+    <string name="persistent_alarm_ringing">Ringing</string>
+    <string name="persistent_alarm_test_title">Test</string>
+    <string name="persistent_alarm_test_body">This is how it looks and sounds.</string>
+    <string name="persistent_alarm_test_action">Done</string>
+</resources>

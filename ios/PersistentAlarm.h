@@ -1,5 +1,5 @@
 #import <PersistentAlarmSpec/PersistentAlarmSpec.h>
 
-@interface PersistentAlarm : NSObject <NativePersistentAlarmSpec>
+@interface PersistentAlarm : NativePersistentAlarmSpecBase <NativePersistentAlarmSpec>
 
 @end

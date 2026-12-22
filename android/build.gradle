@@ -1,6 +1,6 @@
 ext.PersistentAlarm = [
-  minSdkVersion: 24,
-  compileSdkVersion: 36
+  minSdkVersion: 26,
+  compileSdkVersion: 37
 ]
 
 ext.getExtOrDefault = { prop ->
@@ -21,16 +21,56 @@ if (project.extensions.findByName("kotlin") == null) {
 
 apply plugin: "com.facebook.react"
 
+// Robolectric runs the tests against this Android version. Gradle downloads it, so it ends up in the
+// Gradle cache instead of a separate one.
+def robolectricAndroid = "14-robolectric-10818077-i7"
+
+configurations {
+  robolectricRuntime
+}
+
 android {
   namespace "com.persistentalarm"
 
   compileSdkVersion getExtOrDefault("compileSdkVersion")
 
   defaultConfig {
-    minSdkVersion getExtOrDefault("minSdkVersion")
+    // java.time is part of Android since API level 26.
+    minSdkVersion Math.max(26, getExtOrDefault("minSdkVersion") as int)
   }
+
+  testOptions {
+    unitTests {
+      includeAndroidResources = true
+      all {
+        systemProperty "robolectric.offline", "true"
+        systemProperty "robolectric.dependency.dir", "$buildDir/robolectric"
+        testLogging {
+          events "failed"
+          exceptionFormat "full"
+        }
+      }
+    }
+  }
+}
+
+def copyRobolectricRuntime = tasks.register("copyRobolectricRuntime", Sync) {
+  from configurations.robolectricRuntime
+  into "$buildDir/robolectric"
+}
+
+tasks.withType(Test).configureEach {
+  dependsOn copyRobolectricRuntime
 }
 
 dependencies {
   implementation "com.facebook.react:react-android"
+
+  testImplementation "junit:junit:4.13.2"
+  // Android's own org.json is only a stub in tests without Robolectric.
+  testImplementation "org.json:json:20261213"
+  testImplementation "org.robolectric:robolectric:4.18.1"
+  robolectricRuntime("org.robolectric:android-all-instrumented:$robolectricAndroid") {
+    transitive = false
+  }
 }

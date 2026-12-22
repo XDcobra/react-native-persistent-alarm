@@ -1,0 +1,164 @@
+package com.persistentalarm.notify
+
+import android.app.Notification
+import android.app.NotificationManager
+import com.persistentalarm.core.Action
+import com.persistentalarm.core.ItemKind
+import com.persistentalarm.core.Level
+import com.persistentalarm.core.LockScreen
+import com.persistentalarm.core.Sound
+import com.persistentalarm.engine.AlertContent
+import com.persistentalarm.engine.RegistrationRequest
+import com.persistentalarm.engine.RegistrationResult
+import com.persistentalarm.engine.TriggerRegistrar
+import com.persistentalarm.ring.RingSession
+import com.persistentalarm.schedule.AlarmIntents
+import java.time.Instant
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+class AlertNotificationsTest {
+  private val context = RuntimeEnvironment.getApplication()
+  private val manager = context.getSystemService(NotificationManager::class.java)
+  private val channels = Channels(context)
+  private val intents = AlarmIntents(context)
+  private val notifications = AlertNotifications(context, intents, channels)
+  private val registrar =
+    object : TriggerRegistrar {
+      override fun exactAllowed() = false
+
+      override fun sync(
+        requests: List<RegistrationRequest>,
+        lastFiredAt: Instant?,
+        checkAt: Instant?,
+      ) = RegistrationResult(false)
+
+      override fun remove(id: String) = Unit
+    }
+  private val presenter = AndroidPresenter(context, intents, notifications, channels, registrar)
+
+  @After fun clear() = RingSession.clear()
+
+  private fun content(level: Level = Level.ALARM, lockScreen: LockScreen = LockScreen.FULL) =
+    AlertContent(
+      seq = 1,
+      id = "plants",
+      occurrence = "2026-12-22T08:00",
+      kind = ItemKind.REMINDER,
+      title = "Water the plants",
+      body = "The big one needs two cans",
+      level = level,
+      plannedAt = Instant.parse("2026-12-22T07:00:00Z"),
+      actions =
+        listOf(Action("later", "Later"), Action("skip", "Skip"), Action("done", "Done", true)),
+      snoozeMinutes = 5,
+      lockScreen = lockScreen,
+      theme = null,
+      sound = Sound.Default,
+      vibrate = true,
+    )
+
+  private fun titles(notification: Notification) = notification.actions.map { it.title.toString() }
+
+  @Test
+  fun `the action that completes always has a button`() {
+    assertEquals(listOf("Later", "Skip", "Done"), titles(notifications.build(content(), AlertStyle.NORMAL)))
+    assertEquals(listOf("Stop", "Done", "Later"), titles(notifications.build(content(), AlertStyle.RINGING)))
+    assertEquals(listOf("Done"), titles(notifications.build(content(), AlertStyle.MISSED)))
+  }
+
+  @Test
+  fun `only a ringing alarm opens the full screen view`() {
+    assertNotNull(notifications.build(content(), AlertStyle.RINGING).fullScreenIntent)
+    assertNotNull(notifications.build(content(), AlertStyle.BACKUP).fullScreenIntent)
+    assertNull(notifications.build(content(Level.LOUD), AlertStyle.RINGING).fullScreenIntent)
+    assertNull(notifications.build(content(), AlertStyle.NORMAL).fullScreenIntent)
+  }
+
+  @Test
+  fun `the lock screen shows only what the options allow`() {
+    val full = notifications.build(content(), AlertStyle.NORMAL)
+    assertEquals(Notification.VISIBILITY_PUBLIC, full.visibility)
+
+    val title = notifications.build(content(lockScreen = LockScreen.TITLE_ONLY), AlertStyle.NORMAL)
+    assertEquals(Notification.VISIBILITY_PRIVATE, title.visibility)
+    assertEquals("Water the plants", title.publicVersion.extras.getString("android.title"))
+    assertNull(title.publicVersion.extras.getString("android.text"))
+
+    val hidden = notifications.build(content(lockScreen = LockScreen.HIDDEN), AlertStyle.NORMAL)
+    assertEquals(Notification.VISIBILITY_SECRET, hidden.visibility)
+
+    val ringing = notifications.build(content(lockScreen = LockScreen.HIDDEN), AlertStyle.RINGING)
+    assertEquals(Notification.VISIBILITY_PRIVATE, ringing.visibility)
+    assertNotEquals("Water the plants", ringing.publicVersion.extras.getString("android.title"))
+  }
+
+  @Test
+  fun `the channels are silent except for normal and backup`() {
+    ChannelKind.entries.forEach { channels.ensure(it) }
+    val silent = ChannelKind.entries.filter { manager.getNotificationChannel(it.id).sound == null }
+    assertEquals(
+      listOf(
+        ChannelKind.QUIET,
+        ChannelKind.LOUD,
+        ChannelKind.ALARM,
+        ChannelKind.BACKUP_VIBRATION,
+      ),
+      silent,
+    )
+  }
+
+  @Test
+  fun `the backup of a silent item makes no sound`() {
+    val silent = content().copy(sound = Sound.Silent)
+    val vibrating = notifications.build(silent, AlertStyle.BACKUP)
+    assertEquals(ChannelKind.BACKUP_VIBRATION.id, vibrating.channelId)
+    val still = notifications.build(silent.copy(vibrate = false), AlertStyle.BACKUP)
+    assertEquals(ChannelKind.ALARM.id, still.channelId)
+    assertNull(manager.getNotificationChannel(still.channelId).sound)
+    assertFalse(manager.getNotificationChannel(still.channelId).shouldVibrate())
+    assertEquals(ChannelKind.BACKUP.id, notifications.build(content(), AlertStyle.BACKUP).channelId)
+  }
+
+  @Test
+  fun `the backup insists and can be stopped`() {
+    presenter.startBackup(content())
+    val shown = shadowOf(manager).getNotification(AndroidPresenter.tag("plants"), 1)
+    assertTrue(shown.flags and Notification.FLAG_INSISTENT != 0)
+    assertEquals(1L, presenter.ringingSeq())
+    presenter.stopRing()
+    assertNull(presenter.ringingSeq())
+    assertNull(shadowOf(manager).getNotification(AndroidPresenter.tag("plants"), 1))
+  }
+
+  @Test
+  fun `blocked notifications and channels are a problem`() {
+    shadowOf(manager).setNotificationsEnabled(false)
+    assertEquals("notifications-disabled", presenter.show(content(Level.NORMAL), false, false))
+    shadowOf(manager).setNotificationsEnabled(true)
+    assertNull(presenter.show(content(Level.NORMAL), false, false))
+    channels.ensure(ChannelKind.LOUD)
+    manager.getNotificationChannel(ChannelKind.LOUD.id).importance =
+      NotificationManager.IMPORTANCE_NONE
+    assertEquals("channel-blocked", presenter.ringProblem(Level.LOUD))
+  }
+
+  @Test
+  @Config(sdk = [34])
+  fun `the service does not even start without the permission it needs`() {
+    assertEquals("exact-alarms-not-allowed", presenter.startRing(content(), 1000))
+    assertNull(shadowOf(context).nextStartedService)
+  }
+}

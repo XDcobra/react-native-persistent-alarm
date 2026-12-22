@@ -1,2 +1,69 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
+      Not declared here, because the rules of app stores differ per app:
+      USE_EXACT_ALARM, SCHEDULE_EXACT_ALARM and USE_FULL_SCREEN_INTENT.
+      The README explains what the app has to add.
+    -->
+
+    <application>
+        <!-- directBootAware: everything has to work before the first unlock after a reboot. -->
+        <receiver
+            android:name=".schedule.TriggerReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".schedule.ActionReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".schedule.DismissReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+        <receiver
+            android:name=".schedule.SystemReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".ring.RingService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted" />
+
+        <activity
+            android:name=".ring.RingActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:directBootAware="true"
+            android:enableOnBackInvokedCallback="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity="${applicationId}.persistentalarm"
+            android:theme="@style/PersistentAlarmFullScreen"
+            android:turnScreenOn="true" />
+        <activity
+            android:name=".ring.OpenAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="${applicationId}.persistentalarm.open"
+            android:theme="@style/PersistentAlarmTransparent" />
+    </application>
 </manifest>
