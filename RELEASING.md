@@ -6,20 +6,21 @@ Releases are published by GitHub Actions with [npm trusted publishing](https://d
 
 npm can only attach a trusted publisher to a package that exists. Staging a new package once creates it with an empty placeholder version (`0.0.0-stage`).
 
-1. Create the public GitHub repository `XDcobra/react-native-persistent-alarm` and push `main`. Provenance requires a public repository.
-2. On your machine, in a clean checkout of `main`:
+1. On your machine, in a clean checkout of `main`, while `package.json` still has a version **below** the first release:
    ```sh
    npm login
-   npm stage publish
+   npx npm@11 stage publish
    ```
-3. On npmjs.com, open **Staged Packages** and **reject** this version. It was built on a laptop and has no provenance.
-4. Open the settings of the package, section **Trusted Publisher**, choose **GitHub Actions** and enter:
+   npm does not document whether a rejected version number can be used again. That is why this step must not use the number of the first release.
+2. On npmjs.com, open **Staged Packages** and **reject** this version. It was built on a laptop and has no provenance.
+3. Open the settings of the package, section **Trusted Publisher**, choose **GitHub Actions** and enter:
    - Organization or user: `XDcobra`
    - Repository: `react-native-persistent-alarm`
    - Workflow filename: `publish.yml`
+   - Environment name: `npm`
    - Allowed actions: only `npm stage publish`
-5. Within 2 days, make the first release as described below. A new trusted publisher expires if it is not used in that time.
-6. After that, set **Publishing access** to require 2FA and disallow tokens.
+4. Make the first release as described below **and approve it within 2 days**. A new trusted publisher expires when nothing was published with it by then. Do not rename or move the repository in the meantime.
+5. After that, set **Publishing access** to "Require two-factor authentication and disallow tokens".
 
 ## Every release
 
@@ -32,4 +33,4 @@ npm can only attach a trusted publisher to a package that exists. Staging a new 
    ```
 3. The `Publish` workflow runs all checks, stages the version on npm and creates the GitHub release.
 4. On npmjs.com, open **Staged Packages**, check the version and approve it with 2FA.
-5. Check the result: `npm view react-native-persistent-alarm dist.attestations`
+5. Check the result: `npm view react-native-persistent-alarm dist.attestations` shows the provenance, and the package page has a green check mark next to the version.
