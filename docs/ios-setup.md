@@ -4,8 +4,8 @@ Reminders and alarms work from iOS 15.1 on. An alarm that rings like in the cloc
 iPhone is silent, needs iOS 26 or newer. Both Swift Package Manager and CocoaPods work.
 
 > [!NOTE]
-> The alarms of iOS 26 have not been verified on a real iPhone yet, because the simulator cannot
-> allow them. Test them on your own iPhone before you rely on them, and please report what you see.
+> The alarms of iOS 26 have not rung on a real iPhone yet. So far only planning them is tested, in the
+> simulator. Test them on your own iPhone before you rely on them, and please report what you see.
 
 ## Alarms that ring while the iPhone is silent
 
