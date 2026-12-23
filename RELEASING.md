@@ -12,8 +12,9 @@ npm can only attach a trusted publisher to a package that exists. Staging a new 
    npx npm@11 stage publish
    ```
    npm does not document whether a rejected version number can be used again. That is why this step must not use the number of the first release.
-2. On npmjs.com, open **Staged Packages** and **reject** this version. It was built on a laptop and has no provenance.
-3. Open the settings of the package, section **Trusted Publisher**, choose **GitHub Actions** and enter:
+   The name is taken from now on. Do not approve this version: it was built on a laptop and has no provenance.
+2. On the day of the first release, open **Staged Packages** on npmjs.com and **reject** it.
+3. On the same day, open the settings of the package, section **Trusted Publisher**, choose **GitHub Actions** and enter:
    - Organization or user: `XDcobra`
    - Repository: `react-native-persistent-alarm`
    - Workflow filename: `publish.yml`

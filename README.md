@@ -38,8 +38,8 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
 - iOS 15.1 or newer. Alarms that ring while the iPhone is silent need iOS 26
 
 > [!NOTE]
-> The alarms of iOS 26 have not been verified on a real iPhone yet. Reminders and notifications on
-> iOS were only tested in the simulator so far.
+> The alarms of iOS 26 have not been verified on a real iPhone yet. Reminders and alarms through
+> notifications were tested on an iPhone with iOS 16.
 
 ## Installation
 
