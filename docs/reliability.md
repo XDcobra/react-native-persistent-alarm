@@ -36,14 +36,14 @@ after scheduling.
 
 ### On iOS
 
-| Id                      | Checks                                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `notifications`         | Notifications are allowed, as banners and on the lock screen. Without `settings`, call `requestNotificationPermission`                     |
-| `sound`                 | Sounds are allowed, and the chosen sound exists                                                                                            |
-| `time-sensitive`        | `loud` and `alarm` may break through a Focus. Without `settings` the app lacks the [capability](ios-setup.md#notifications-during-a-focus) |
-| `alarm-kit`             | Alarms may ring while the iPhone is silent. Only from iOS 26 on. Without `settings`, call `requestAlarmPermission`                         |
-| `notification-supply`   | At least 48 hours are planned. Opening the app helps                                                                                       |
-| `notification-delegate` | Reactions reach the library, see [iOS setup](ios-setup.md#if-your-app-has-its-own-notification-delegate)                                   |
+| Id                      | Checks                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notifications`         | Notifications are allowed, as banners and on the lock screen, and not held back for the scheduled summary. Without `settings`, call `requestNotificationPermission` |
+| `sound`                 | Sounds are allowed, and the chosen sound exists                                                                                                                     |
+| `time-sensitive`        | `loud` and `alarm` may break through a Focus. Without `settings` the app lacks the [capability](ios-setup.md#notifications-during-a-focus)                          |
+| `alarm-kit`             | Alarms may ring while the iPhone is silent. Only from iOS 26 on. Without `settings`, call `requestAlarmPermission`                                                  |
+| `notification-supply`   | At least 48 hours are planned. Opening the app helps                                                                                                                |
+| `notification-delegate` | Reactions reach the library, see [iOS setup](ios-setup.md#if-your-app-has-its-own-notification-delegate)                                                            |
 
 ## Test on the phone
 

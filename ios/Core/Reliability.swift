@@ -11,7 +11,8 @@ struct SystemStatus: Equatable {
   var notificationsAllowed = true
   /// The user has not been asked yet. Until then the settings have no page for notifications.
   var canAskForNotifications = false
-  /// Whether the user kept both banners and the lock screen on.
+  /// Whether they come at the planned time, as banners and on the lock screen. The scheduled summary
+  /// of iOS would hold them back.
   var notificationsVisible = true
   var soundAllowed = true
   var timeSensitive = Setting.on
