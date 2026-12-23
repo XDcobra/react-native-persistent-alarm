@@ -102,7 +102,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 - `complete(id, occurrence:)` and `undoComplete(id, occurrence:)` do the same as in JavaScript, with
   the source `app`. Call them with `try await`. They return `false` when nothing changed, for example
   because the phone does not know the occurrence. When they return, the planned notifications and
-  alarms are up to date.
+  alarms are up to date. When they throw because iOS did not answer, the change is stored all the
+  same, see [below](#on-ios).
 - All of it has to run in the process of the app. A widget extension has a process of its own, so the
   button of a widget needs a `LiveActivityIntent` that belongs to the app and to the extension.
 
@@ -121,6 +122,11 @@ iOS runs no code when it shows a notification, and it does not tell whether the 
 - `source` is `full-screen` for reactions on an alarm of iOS 26.
 - A tap on an action always removes the notification. The next stage still comes unless the action
   has `completes`.
+- Sometimes iOS does not answer for a while, for example right after a restart. `complete`,
+  `undoComplete` and an action with `completes` are stored and reported even then, but the `fired`
+  events before them can be missing. The call rejects with `E_INTERNAL`, because the notifications
+  may not be up to date yet. The library tries once more on its own, and again at the next start or
+  return to the foreground.
 
 ## Reasons of `degraded`
 

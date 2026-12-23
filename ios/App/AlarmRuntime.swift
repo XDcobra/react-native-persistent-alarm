@@ -94,6 +94,12 @@ final class AlarmRuntime: @unchecked Sendable {
     }
   }
 
+  /// iOS did not answer or refused something. One more try brings the phone up to date, unless iOS
+  /// still does not answer. `process` never leads to another one.
+  private func tryAgain(after error: Error) {
+    if ApiError(error).code == "E_INTERNAL" { process() }
+  }
+
   // Reactions of the user
 
   private func handle(
@@ -133,7 +139,12 @@ final class AlarmRuntime: @unchecked Sendable {
     _ work: @escaping (AlarmEngine) throws -> Void
   ) {
     let attempt = { (engine: AlarmEngine) in
-      do { try work(engine) } catch { self.log.error("A reaction had no effect: \(error)") }
+      do {
+        try work(engine)
+      } catch {
+        self.log.error("A reaction was not finished: \(error)")
+        self.tryAgain(after: error)
+      }
     }
     execute {
       do {
@@ -155,12 +166,12 @@ final class AlarmRuntime: @unchecked Sendable {
     _ done: @escaping (Result<T, Error>) -> Void
   ) {
     execute {
-      done(
-        Result {
-          let parts = try self.open()
-          return try work(parts.engine, parts.api)
-        }
-      )
+      let result = Result {
+        let parts = try self.open()
+        return try work(parts.engine, parts.api)
+      }
+      if case .failure(let error) = result { self.tryAgain(after: error) }
+      done(result)
     }
   }
 
@@ -237,10 +248,11 @@ final class AlarmRuntime: @unchecked Sendable {
 
   // Helpers
 
-  /// Runs `work` on the queue. iOS lets the app finish it when the user leaves the app meanwhile.
+  /// Runs `work` on the queue. iOS lets the app finish it when the user leaves the app meanwhile,
+  /// also when it still has to wait for its turn.
   private func execute(_ work: @escaping () -> Void) {
+    let activity = BackgroundActivity()
     queue.async {
-      let activity = BackgroundActivity()
       work()
       activity.end()
     }

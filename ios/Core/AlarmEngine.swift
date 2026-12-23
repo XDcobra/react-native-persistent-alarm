@@ -61,7 +61,8 @@ enum AlarmReaction: Equatable {
 ///
 /// iOS runs no code when a notification is shown. So every call first finds out what was shown since
 /// the last one and records it under the time at which it happened. Only then the call itself
-/// changes something. Every transition follows the same order: store the event and the new state in
+/// changes something. Completing and taking it back do not wait for that when iOS gives no answer,
+/// see `perform`. Every transition follows the same order: store the event and the new state in
 /// one transaction, bring the registered triggers up to date, and only then show something. A crash
 /// at any point leaves a state from which `process` continues.
 ///
@@ -187,7 +188,9 @@ final class AlarmEngine {
     source: EventSource,
     actionId: String? = nil
   ) throws -> Bool {
-    try perform { try complete(id, occurrence, source, actionId, now: $0) }.0
+    try perform(evenWithoutAnswer: true) {
+      try complete(id, occurrence, source, actionId, now: $0)
+    }.0
   }
 
   private func complete(
@@ -210,6 +213,7 @@ final class AlarmEngine {
       try tx.deleteWaiting(id, occurrence: key)
       return (key, isFirst)
     }
+    try registrar.withdraw(id, key, after: now)
     try stopAlarms(of: id, key)
     return isFirst
   }
@@ -218,7 +222,9 @@ final class AlarmEngine {
   /// right away. Returns false when the occurrence was not completed.
   @discardableResult
   func undoComplete(_ id: String, _ occurrence: String) throws -> Bool {
-    try perform { now in try change { try reopen($0, id, occurrence, now: now) } }.0
+    try perform(evenWithoutAnswer: true) { now in
+      try change { try reopen($0, id, occurrence, now: now) }
+    }.0
   }
 
   private func reopen(
@@ -335,9 +341,10 @@ final class AlarmEngine {
     source: EventSource,
     seen: SeenTrigger? = nil
   ) throws {
-    try perform(seen: seen) { now in
+    let spec = (try? store.transaction { try $0.item(id) })?.spec
+    let completes = spec?.actions.first { $0.id == actionId }?.completes ?? completesHint
+    try perform(seen: seen, evenWithoutAnswer: completes) { now in
       guard let item = try store.transaction({ try $0.item(id) }) else { return }
-      let completes = item.spec.actions.first { $0.id == actionId }?.completes ?? completesHint
       if completes {
         _ = try complete(id, occurrence, source, actionId, now: now)
         return
@@ -423,12 +430,22 @@ final class AlarmEngine {
   }
 
   /// Every call goes this way. Even when `work` fails, what was found out before is finished.
+  ///
+  /// With `evenWithoutAnswer` the work is done although iOS did not answer before, because what the
+  /// user did must not get lost. The call still fails, and the next one brings the phone up to date.
   @discardableResult
   private func perform<T>(
     seen: SeenTrigger? = nil,
+    evenWithoutAnswer: Bool = false,
     _ work: (Instant) throws -> T
   ) throws -> (T, SyncResult) {
-    let now = try catchUp(seen: seen)
+    let now: Instant
+    do {
+      now = try catchUp(seen: seen)
+    } catch {
+      if evenWithoutAnswer { _ = try work(clock.now()) }
+      throw error
+    }
     let result = Result { try work(now) }
     let sync = try finish(now)
     return (try result.get(), sync)

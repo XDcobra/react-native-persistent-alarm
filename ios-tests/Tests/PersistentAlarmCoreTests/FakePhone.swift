@@ -46,15 +46,32 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
   var afterRemove: () -> Void = {}
   /// The process ended. Calls no longer reach the system.
   var isDead = false
+  /// iOS gives no answer. It still shows what is planned, and later does what it was told meanwhile.
+  var isSilent = false {
+    didSet {
+      if isSilent { return }
+      toldMeanwhile.forEach { planned[$0] = nil }
+      toldMeanwhile = []
+    }
+  }
+  private var toldMeanwhile: [String] = []
   private(set) var log: [String] = []
   private(set) var mostPending = 0
 
-  func isAllowed() -> Bool { allowed }
+  private func answer() throws {
+    if isSilent { throw SystemTimeout() }
+  }
 
-  func prepareActions(for contents: [AlertContent]) {}
+  func isAllowed() throws -> Bool {
+    try answer()
+    return allowed
+  }
 
-  func pending() -> PendingNotifications {
-    PendingNotifications(
+  func prepareActions(for contents: [AlertContent]) throws { try answer() }
+
+  func pending() throws -> PendingNotifications {
+    try answer()
+    return PendingNotifications(
       own: planned.mapValues(\.fingerprint),
       foreignCount: foreign.filter { $0 > time }.count
     )
@@ -64,6 +81,7 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
     if trigger.system == .alarm { return try addAlarm(trigger) }
     try beforeChange("add")
     if isDead { return }
+    try answer()
     if let addError { throw addError }
     log.append("add")
     if trigger.at <= time {
@@ -82,6 +100,7 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
     try? beforeChange("remove")
     if isDead { return }
     log.append("remove")
+    if isSilent { return toldMeanwhile += identifiers }
     identifiers.forEach { planned[$0] = nil }
     afterRemove()
   }
@@ -89,6 +108,7 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
   func show(_ content: AlertContent, plannedAt: Instant, silent: Bool, missed: Bool) throws {
     try beforeChange("show")
     if isDead { return }
+    try answer()
     if let showError { throw showError }
     log.append("show")
     let shown = Shown(
@@ -99,8 +119,9 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
     shows.append(shown)
   }
 
-  func shown() -> [ShownNotification] {
-    visible.map {
+  func shown() throws -> [ShownNotification] {
+    try answer()
+    return visible.map {
       ShownNotification(
         identifier: $0.identifier, id: $0.content.id, occurrence: $0.content.occurrence ?? "",
         shownAt: $0.at
@@ -122,8 +143,9 @@ final class FakePhone: NotificationSystem, AlarmSystem, EngineClock {
 
   func access() -> AlarmAccess { alarmAccess }
 
-  func alarms() -> [String: Bool] {
-    scheduledAlarms.reduce(into: [:]) { $0[$1.key] = ringing.contains($1.key) }
+  func alarms() throws -> [String: Bool] {
+    try answer()
+    return scheduledAlarms.reduce(into: [:]) { $0[$1.key] = ringing.contains($1.key) }
   }
 
   private func addAlarm(_ trigger: Trigger) throws {

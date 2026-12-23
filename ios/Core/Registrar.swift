@@ -73,6 +73,15 @@ final class Registrar {
     return SyncResult(coverage: plan.coverage, failure: failure)
   }
 
+  /// Takes back the notifications of an occurrence that are still to come. Needs no answer: iOS does
+  /// it as soon as it can, even when the app is no longer running by then.
+  func withdraw(_ id: String, _ occurrence: String, after now: Instant) throws {
+    let entries = try store.transaction { try $0.registrations() }.filter {
+      $0.system == .notification && $0.id == id && $0.occurrence == occurrence && $0.at > now
+    }
+    try removePending(entries.map(\.identifier))
+  }
+
   // Alarms
 
   private enum AlarmOutcome {
