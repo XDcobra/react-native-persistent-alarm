@@ -141,6 +141,7 @@ enum SettingsPage {
     "sound": .notifications,
     "exact-alarms": .app,
     "full-screen-intent": .app,
+    "display-over-other-apps": .app,
     "battery-optimization": .app,
     "vendor-sleep-list": .app,
     "app-details": .app,

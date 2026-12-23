@@ -14,6 +14,7 @@ import com.persistentalarm.core.Sound
 import com.persistentalarm.engine.TriggerRegistrar
 import com.persistentalarm.notify.ChannelKind
 import com.persistentalarm.notify.Channels
+import com.persistentalarm.ring.OverOtherApps
 import com.persistentalarm.ring.Sounds
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,9 +46,10 @@ internal class ReliabilityChecker(
   fun report(): List<ReliabilityIssue> =
     listOf(notifications()) +
       ChannelKind.entries.map { channel(it) } +
-      listOf(
+      listOfNotNull(
         exactAlarms(),
         fullScreenIntent(),
+        overOtherApps(),
         batteryOptimization(),
         vendorSleepList(),
         backgroundRestricted(),
@@ -63,6 +65,7 @@ internal class ReliabilityChecker(
         levels.map { channel(ChannelKind.of(it)) } +
         listOfNotNull(
           if (Level.ALARM in levels) fullScreenIntent() else null,
+          if (Level.ALARM in levels) overOtherApps() else null,
           if (rings && spec.sound != Sound.Silent) alarmVolume() else null,
           if (rings) sound(spec.sound) else null,
         )
@@ -95,6 +98,18 @@ internal class ReliabilityChecker(
       }
     return issue("full-screen-intent", allowed, SettingsTarget.FULL_SCREEN_INTENT)
   }
+
+  /** Null when the user could not allow it, because the app does not ask for it. */
+  private fun overOtherApps(): ReliabilityIssue? =
+    if (OverOtherApps.available(context)) {
+      issue(
+        "display-over-other-apps",
+        OverOtherApps.allowed(context),
+        SettingsTarget.DISPLAY_OVER_OTHER_APPS,
+      )
+    } else {
+      null
+    }
 
   private fun batteryOptimization(): ReliabilityIssue {
     val power = context.getSystemService(PowerManager::class.java)

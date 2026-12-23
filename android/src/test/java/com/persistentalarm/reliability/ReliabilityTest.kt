@@ -1,5 +1,7 @@
 package com.persistentalarm.reliability
 
+import android.Manifest
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -16,6 +18,7 @@ import com.persistentalarm.notify.Channels
 import com.persistentalarm.schedule.AlarmIntents
 import com.persistentalarm.schedule.AlarmScheduler
 import java.time.LocalDateTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 class ReliabilityTest {
@@ -44,10 +48,21 @@ class ReliabilityTest {
     context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, 5, 0)
   }
 
+  @After fun forbidOverlays() = ShadowSettings.setCanDrawOverlays(false)
+
+  /** Debug builds of React Native declare it by themselves. */
+  private fun declareOverlays(declared: Boolean) {
+    val permission = Manifest.permission.SYSTEM_ALERT_WINDOW
+    val info = shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName)
+    val others = info.requestedPermissions.orEmpty().filter { it != permission }
+    info.requestedPermissions = (if (declared) others + permission else others).toTypedArray()
+  }
+
   private fun statuses() = checker.report().associate { it.id to it.status }
 
   @Test
   fun `the report covers everything that matters`() {
+    declareOverlays(true)
     assertEquals(
       listOf(
         "notifications",
@@ -59,6 +74,7 @@ class ReliabilityTest {
         "channel-backup-vibration",
         "exact-alarms",
         "full-screen-intent",
+        "display-over-other-apps",
         "battery-optimization",
         "vendor-sleep-list",
         "background-restricted",
@@ -101,6 +117,35 @@ class ReliabilityTest {
     val ids = checker.warnings(alarm).map { it.id }
     assertTrue("sound" in ids)
     assertFalse("channel-quiet" in ids)
+  }
+
+  @Test
+  fun `displaying over other apps only matters to apps that ask for it`() {
+    val id = "display-over-other-apps"
+    val alarm =
+      AlarmSpec(
+        id = "wake-up",
+        title = "Wake up",
+        schedule = Schedule.Once(LocalDateTime.parse("2030-01-01T08:00")),
+      )
+    val quiet = reminder(stages = listOf(Stage(0, "Water the plants", null, Level.QUIET)))
+    declareOverlays(false)
+    assertNull(statuses()[id])
+    assertFalse(id in checker.warnings(alarm).map { it.id })
+
+    declareOverlays(true)
+    assertEquals(IssueStatus.PROBLEM, statuses()[id])
+    assertTrue(id in checker.warnings(alarm).map { it.id })
+    assertFalse(id in checker.warnings(quiet).map { it.id })
+
+    ShadowSettings.setCanDrawOverlays(true)
+    assertEquals(IssueStatus.OK, statuses()[id])
+    assertFalse(id in checker.warnings(alarm).map { it.id })
+
+    // The user could not allow it there, so it must not look like something to fix.
+    ShadowSettings.setCanDrawOverlays(false)
+    shadowOf(context.getSystemService(ActivityManager::class.java)).setIsLowRamDevice(true)
+    assertNull(statuses()[id])
   }
 
   @Test

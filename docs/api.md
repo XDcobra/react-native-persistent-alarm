@@ -193,8 +193,8 @@ function openSettings(target: SettingsTarget): Promise<void>;
 
 Opens the most specific settings page that the phone has. Targets: `notifications`, `channel-quiet`,
 `channel-normal`, `channel-loud`, `channel-alarm`, `channel-backup`, `channel-backup-vibration`,
-`exact-alarms`, `full-screen-intent`, `battery-optimization`, `vendor-sleep-list`, `sound` and
-`app-details`. iOS has two pages: the notification settings of the app for everything about
+`exact-alarms`, `full-screen-intent`, `display-over-other-apps`, `battery-optimization`,
+`vendor-sleep-list`, `sound` and `app-details`. iOS has two pages: the notification settings of the app for everything about
 notifications, channels and sound, and the settings of the app for the rest.
 
 ### runTest

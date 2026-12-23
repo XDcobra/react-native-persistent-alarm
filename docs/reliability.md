@@ -21,17 +21,18 @@ after scheduling.
 
 ### On Android
 
-| Id                                                                                                               | Checks                                                |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `notifications`                                                                                                  | Notifications are allowed                             |
-| `channel-quiet`, `channel-normal`, `channel-loud`, `channel-alarm`, `channel-backup`, `channel-backup-vibration` | The user has not turned the channel off or down       |
-| `exact-alarms`                                                                                                   | Android delivers on time                              |
-| `full-screen-intent`                                                                                             | The full screen view may open                         |
-| `battery-optimization`                                                                                           | The app is exempt from battery optimization           |
-| `vendor-sleep-list`                                                                                              | The vendor does not put the app to sleep              |
-| `background-restricted`                                                                                          | The user has not restricted the app in the background |
-| `alarm-volume`                                                                                                   | The alarm volume is not zero                          |
-| `sound`                                                                                                          | The chosen sound exists. Only in `warnings`           |
+| Id                                                                                                               | Checks                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `notifications`                                                                                                  | Notifications are allowed                                                                                                            |
+| `channel-quiet`, `channel-normal`, `channel-loud`, `channel-alarm`, `channel-backup`, `channel-backup-vibration` | The user has not turned the channel off or down                                                                                      |
+| `exact-alarms`                                                                                                   | Android delivers on time                                                                                                             |
+| `full-screen-intent`                                                                                             | The full screen view may open                                                                                                        |
+| `display-over-other-apps`                                                                                        | The full screen view may open while the phone is in use. Only when the app [asks for it](android-setup.md#while-the-phone-is-in-use) |
+| `battery-optimization`                                                                                           | The app is exempt from battery optimization                                                                                          |
+| `vendor-sleep-list`                                                                                              | The vendor does not put the app to sleep                                                                                             |
+| `background-restricted`                                                                                          | The user has not restricted the app in the background                                                                                |
+| `alarm-volume`                                                                                                   | The alarm volume is not zero                                                                                                         |
+| `sound`                                                                                                          | The chosen sound exists. Only in `warnings`                                                                                          |
 
 ### On iOS
 

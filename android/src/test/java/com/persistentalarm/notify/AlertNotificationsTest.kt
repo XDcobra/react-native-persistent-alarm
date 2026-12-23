@@ -1,7 +1,9 @@
 package com.persistentalarm.notify
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
+import android.media.AudioManager
 import com.persistentalarm.core.Action
 import com.persistentalarm.core.ButtonTexts
 import com.persistentalarm.core.ItemKind
@@ -12,6 +14,7 @@ import com.persistentalarm.engine.AlertContent
 import com.persistentalarm.engine.RegistrationRequest
 import com.persistentalarm.engine.RegistrationResult
 import com.persistentalarm.engine.TriggerRegistrar
+import com.persistentalarm.ring.RingActivity
 import com.persistentalarm.ring.RingSession
 import com.persistentalarm.schedule.AlarmIntents
 import java.time.Instant
@@ -28,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 
 @RunWith(RobolectricTestRunner::class)
 class AlertNotificationsTest {
@@ -36,9 +40,10 @@ class AlertNotificationsTest {
   private val channels = Channels(context)
   private val intents = AlarmIntents(context)
   private val notifications = AlertNotifications(context, intents, channels)
+  private var exactAllowed = false
   private val registrar =
     object : TriggerRegistrar {
-      override fun exactAllowed() = false
+      override fun exactAllowed() = exactAllowed
 
       override fun sync(
         requests: List<RegistrationRequest>,
@@ -50,7 +55,11 @@ class AlertNotificationsTest {
     }
   private val presenter = AndroidPresenter(context, intents, notifications, channels, registrar)
 
-  @After fun clear() = RingSession.clear()
+  @After
+  fun clear() {
+    RingSession.clear()
+    ShadowSettings.setCanDrawOverlays(false)
+  }
 
   private fun content(level: Level = Level.ALARM, lockScreen: LockScreen = LockScreen.FULL) =
     AlertContent(
@@ -175,6 +184,51 @@ class AlertNotificationsTest {
     manager.getNotificationChannel(ChannelKind.LOUD.id).importance =
       NotificationManager.IMPORTANCE_NONE
     assertEquals("channel-blocked", presenter.ringProblem(Level.LOUD))
+  }
+
+  private fun allowRinging() {
+    exactAllowed = true
+    shadowOf(context).grantPermissions(Manifest.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED)
+  }
+
+  /** The class name of the view that opened by itself. */
+  private fun opened(): String? = shadowOf(context).nextStartedActivity?.component?.className
+
+  @Test
+  fun `an alarm opens over other apps only when the user allows it`() {
+    allowRinging()
+    assertNull(presenter.startRing(content(), 1000))
+    assertNull(opened())
+
+    ShadowSettings.setCanDrawOverlays(true)
+    assertNull(presenter.startRing(content(), 1000))
+    assertEquals(RingActivity::class.java.name, opened())
+    presenter.startBackup(content())
+    assertEquals(RingActivity::class.java.name, opened())
+
+    presenter.startRing(content(Level.LOUD), 1000)
+    presenter.show(content(Level.NORMAL), silent = false, missed = false)
+    assertNull(opened())
+  }
+
+  @Test
+  fun `an alarm does not cover a call`() {
+    allowRinging()
+    ShadowSettings.setCanDrawOverlays(true)
+    val audio = context.getSystemService(AudioManager::class.java)
+    for (mode in
+      listOf(
+        AudioManager.MODE_RINGTONE,
+        AudioManager.MODE_IN_CALL,
+        AudioManager.MODE_IN_COMMUNICATION,
+      )) {
+      audio.mode = mode
+      presenter.startRing(content(), 1000)
+      assertNull(opened())
+    }
+    audio.mode = AudioManager.MODE_NORMAL
+    presenter.startRing(content(), 1000)
+    assertNotNull(opened())
   }
 
   @Test

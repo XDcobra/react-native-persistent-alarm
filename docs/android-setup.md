@@ -55,6 +55,24 @@ From Android 14 on, only [alarm and calling apps](https://support.google.com/goo
 get it automatically. In other apps the user has to allow it: `openSettings('full-screen-intent')`.
 Without it the alarm still rings and shows a notification.
 
+### While the phone is in use
+
+On an unlocked phone, Android only shows a notification for the ringing alarm. Some Samsung phones
+shrink it to a small icon after a moment, and the user has to pull down the notifications to find the
+buttons. To open the full screen view there as well, add this permission:
+
+```xml
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+```
+
+The user has to allow it on a settings page, `openSettings('display-over-other-apps')`. From Android
+11 on this page is a list of all apps, so tell the user to look for yours. From Android 15 on, an app
+that was not installed from a store may first need "Allow restricted settings" in the menu of its app
+info. The [reliability report](reliability.md) contains the permission as soon as the app declares it.
+Debug builds of React Native always do.
+
+The view does not cover a call. Phones with little memory (Android Go) do not have this permission.
+
 ## Notifications
 
 Since Android 13 the user has to allow notifications. Ask at a moment when it is clear why:

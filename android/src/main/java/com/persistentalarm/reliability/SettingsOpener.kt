@@ -24,6 +24,7 @@ internal enum class SettingsTarget(val json: String, val channel: ChannelKind? =
   CHANNEL_BACKUP_VIBRATION("channel-backup-vibration", ChannelKind.BACKUP_VIBRATION),
   EXACT_ALARMS("exact-alarms"),
   FULL_SCREEN_INTENT("full-screen-intent"),
+  DISPLAY_OVER_OTHER_APPS("display-over-other-apps"),
   BATTERY_OPTIMIZATION("battery-optimization"),
   VENDOR_SLEEP_LIST("vendor-sleep-list"),
   SOUND("sound"),
@@ -81,6 +82,9 @@ internal class SettingsOpener(private val context: Context, private val channels
         } else {
           listOf(notifications())
         }
+      // From Android 11 on this page is the list of all apps.
+      SettingsTarget.DISPLAY_OVER_OTHER_APPS ->
+        listOf(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, appUri()))
       SettingsTarget.BATTERY_OPTIMIZATION -> {
         val mayAsk =
           context.checkSelfPermission(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) ==

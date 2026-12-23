@@ -13,6 +13,7 @@ import com.persistentalarm.core.Level
 import com.persistentalarm.engine.AlertContent
 import com.persistentalarm.engine.Presenter
 import com.persistentalarm.engine.TriggerRegistrar
+import com.persistentalarm.ring.OverOtherApps
 import com.persistentalarm.ring.RingService
 import com.persistentalarm.ring.RingSession
 import com.persistentalarm.schedule.AlarmIntents
@@ -70,7 +71,7 @@ internal class AndroidPresenter(
     val running = RingService.showInRunningService(state)
     return try {
       if (!running) context.startForegroundService(Intent(context, RingService::class.java))
-      openControlsWithoutNotification(content.level)
+      openFullScreen(content.level)
       null
     } catch (error: RuntimeException) {
       // ForegroundServiceStartNotAllowedException, SecurityException and friends
@@ -84,7 +85,7 @@ internal class AndroidPresenter(
     RingSession.set(RingSession.State(content, Long.MAX_VALUE, backup = true))
     try {
       post(content, AlertStyle.BACKUP)
-      openControlsWithoutNotification(content.level)
+      openFullScreen(content.level)
     } catch (error: RuntimeException) {
       RingSession.clear()
       throw error
@@ -101,11 +102,16 @@ internal class AndroidPresenter(
   }
 
   /**
-   * Without a notification there is nothing to tap. Android lets the full screen view open directly
-   * while the app is visible, and up to Android 9 at any time. Otherwise this does nothing.
+   * The notification opens the full screen view of an alarm by itself, but only on a locked phone.
+   *
+   * With the permission to display over other apps the view opens here in any other case. Without a
+   * notification there is nothing to tap, so then it is worth a try for every level: Android allows
+   * it while the app is visible, and up to Android 9 at any time. Otherwise this does nothing.
    */
-  private fun openControlsWithoutNotification(level: Level) {
-    if (ringProblem(level) == null) return
+  private fun openFullScreen(level: Level) {
+    val overOtherApps =
+      level == Level.ALARM && OverOtherApps.allowed(context) && !OverOtherApps.inCall(context)
+    if (!overOtherApps && ringProblem(level) == null) return
     try {
       context.startActivity(intents.fullScreen())
     } catch (error: RuntimeException) {

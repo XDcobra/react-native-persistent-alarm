@@ -51,12 +51,12 @@ One planned date and time is an occurrence. Its key is the planned local time, f
 
 ## Choose a level
 
-| Level    | Android                                                                                   | iOS                                                                                       |
-| -------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `quiet`  | Notification without sound                                                                | The same                                                                                  |
-| `normal` | Notification with the notification sound                                                  | The same                                                                                  |
-| `loud`   | Rings for 30 seconds with the alarm volume, also when the phone is silent                 | Notification with a sound of 29 seconds. Not audible while the iPhone is silent           |
-| `alarm`  | Rings for up to 10 minutes with the alarm volume and a full screen view on a locked phone | iOS 26: rings like an alarm of the clock app. Otherwise like `loud`, 5 times in 5 minutes |
+| Level    | Android                                                                                                                                                                | iOS                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `quiet`  | Notification without sound                                                                                                                                             | The same                                                                                  |
+| `normal` | Notification with the notification sound                                                                                                                               | The same                                                                                  |
+| `loud`   | Rings for 30 seconds with the alarm volume, also when the phone is silent                                                                                              | Notification with a sound of 29 seconds. Not audible while the iPhone is silent           |
+| `alarm`  | Rings for up to 10 minutes with the alarm volume and a full screen view on a locked phone, [optionally also on one in use](android-setup.md#while-the-phone-is-in-use) | iOS 26: rings like an alarm of the clock app. Otherwise like `loud`, 5 times in 5 minutes |
 
 Alarms always use the level `alarm`. Stages of a reminder choose their own. Try a level on the
 phone with `runTest({ inSeconds: 10, level: 'alarm' })`.
