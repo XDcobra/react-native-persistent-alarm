@@ -269,6 +269,7 @@ final class AlarmRuntime: @unchecked Sendable {
       alarms: alarms,
       clock: clock,
       onEvents: { events in
+        PersistentAlarmNative.deliver(events)
         guard self.listenerOwner != nil, let listener = self.listener else { return }
         events.forEach { listener(Json.text($0.json)) }
       }

@@ -76,6 +76,38 @@ class MainApplication : Application(), ReactApplication {
 
 `drainEvents` delivers all these events as well.
 
+## Native code on iOS
+
+Swift code of your app can do the same with `PersistentAlarmNative`:
+
+```swift
+import PersistentAlarm // PersistentAlarmSwift with Swift Package Manager
+
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    PersistentAlarmNative.addListener { event in
+      if event.type == "completed" { updateWidget(event.id, event.occurrence) }
+    }
+    return true
+  }
+}
+```
+
+- `addListener` reports every event, also for a tap on a notification while the app is closed. Add it
+  while the app launches. The listener runs on a background queue and has to be quick.
+- `complete(id, occurrence:)` and `undoComplete(id, occurrence:)` do the same as in JavaScript, with
+  the source `app`. Call them with `try await`. They return `false` when nothing changed, for example
+  because the phone does not know the occurrence. When they return, the planned notifications and
+  alarms are up to date.
+- All of it has to run in the process of the app. A widget extension has a process of its own, so the
+  button of a widget needs a `LiveActivityIntent` that belongs to the app and to the extension.
+
+`drainEvents` delivers all these events as well.
+
 ## On iOS
 
 iOS runs no code when it shows a notification, and it does not tell whether the user saw it.
