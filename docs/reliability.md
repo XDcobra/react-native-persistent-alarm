@@ -82,6 +82,8 @@ await cancel('__test');
 ## What no library can change
 
 - **Silent mode before iOS 26.** No app can ring while the iPhone is silent.
+- **An unlocked iPhone before iOS 26.** The sound of a notification stops when its banner goes away,
+  after about 7 seconds. On a locked iPhone it plays to its end.
 - **Vendor sleep lists (Android).** Samsung, Xiaomi, Huawei and others put apps to sleep on their own terms. No
   app can read that list, so the status is `unknown`. See
   [dontkillmyapp.com](https://dontkillmyapp.com) for what users can do.
