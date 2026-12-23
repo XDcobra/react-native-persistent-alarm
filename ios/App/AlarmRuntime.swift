@@ -292,6 +292,8 @@ final class AlarmRuntime: @unchecked Sendable {
     return SystemStatus(
       notificationsAllowed: settings.allowsNotifications,
       canAskForNotifications: settings.authorizationStatus == .notDetermined,
+      notificationsVisible: settings.alertSetting == .enabled
+        && settings.lockScreenSetting == .enabled,
       soundAllowed: settings.soundSetting == .enabled,
       timeSensitive: timeSensitive(settings),
       alarms: alarms.access(),

@@ -38,7 +38,7 @@ after scheduling.
 
 | Id                      | Checks                                                                                                                                     |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `notifications`         | Notifications are allowed. Without `settings`, call `requestNotificationPermission`                                                        |
+| `notifications`         | Notifications are allowed, as banners and on the lock screen. Without `settings`, call `requestNotificationPermission`                     |
 | `sound`                 | Sounds are allowed, and the chosen sound exists                                                                                            |
 | `time-sensitive`        | `loud` and `alarm` may break through a Focus. Without `settings` the app lacks the [capability](ios-setup.md#notifications-during-a-focus) |
 | `alarm-kit`             | Alarms may ring while the iPhone is silent. Only from iOS 26 on. Without `settings`, call `requestAlarmPermission`                         |

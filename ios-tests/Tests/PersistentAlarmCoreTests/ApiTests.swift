@@ -159,6 +159,13 @@ final class ApiTests: XCTestCase {
     XCTAssertNil(issue["settings"])
   }
 
+  func testNotificationsThatNobodySeesAreAProblem() throws {
+    status.notificationsVisible = false
+    let problems = list(try api.getReliability()).filter { $0["status"] as? String == "problem" }
+    XCTAssertEqual(problems.map { $0["id"] as? String }, ["notifications"])
+    XCTAssertEqual(problems[0]["settings"] as? String, "notifications")
+  }
+
   func testAMissingSoundFileIsAWarning() throws {
     status.hasSoundFile = { $0 == "chime" }
     let missing = alarm.replacingOccurrences(of: "\"snooze", with: "\"sound\":\"gong\",\"snooze")
