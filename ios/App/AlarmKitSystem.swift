@@ -85,7 +85,7 @@
         schedule: schedule(trigger),
         attributes: attributes,
         stopIntent: PersistentAlarmIntent(content, .stop),
-        secondaryIntent: button.map { PersistentAlarmIntent(content, $0.reaction) },
+        secondaryIntent: button?.intent,
         sound: .named(soundFile(content.sound) ?? AlarmTone.fileName)
       )
     }
@@ -105,12 +105,18 @@
     /// iOS draws the button for stopping and leaves room for a single one of the app.
     private func secondButton(
       _ content: AlertContent
-    ) -> (look: AlarmButton, reaction: AlarmReaction)? {
+    ) -> (look: AlarmButton, intent: any LiveActivityIntent)? {
       if let action = content.actions.first(where: \.completes) {
-        return (button(action.title, "checkmark"), .act(action.id))
+        let look = button(action.title, "checkmark")
+        return action.opensApp
+          ? (look, PersistentAlarmOpenIntent(content, .act(action.id)))
+          : (look, PersistentAlarmIntent(content, .act(action.id)))
       }
       if content.snoozeMinutes == nil { return nil }
-      return (button(content.buttonTexts.snooze ?? texts.snooze, "zzz"), .snooze)
+      return (
+        button(content.buttonTexts.snooze ?? texts.snooze, "zzz"),
+        PersistentAlarmIntent(content, .snooze)
+      )
     }
 
     private func button(_ title: String, _ image: String) -> AlarmButton {
