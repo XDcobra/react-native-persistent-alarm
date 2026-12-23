@@ -2,7 +2,10 @@ package com.persistentalarm.core
 
 import java.time.DateTimeException
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -25,10 +28,14 @@ object SpecLimits {
   const val MAX_REPEAT_COUNT = 500
   const val MAX_CHAIN_TRIGGERS = 1000
   const val MAX_SNOOZE_MINUTES = 24 * 60
+  const val MAX_TEST_SECONDS = 3600
 
   /** Ids with this prefix belong to the library, for example the test run. */
   const val RESERVED_ID_PREFIX = "__"
 }
+
+/** The texts of the test run for an app that does not bring its own. */
+class TestTexts(val title: String, val body: String, val action: String)
 
 /**
  * Reads and writes items as JSON.
@@ -84,6 +91,45 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       sound = sound(root),
       vibrate = root.optBoolean("vibrate") ?: true,
       snoozeMinutes = root.optInt("snoozeMinutes", 1..SpecLimits.MAX_SNOOZE_MINUTES),
+      lockScreen = lockScreen(root),
+      theme = theme(root),
+      buttonTexts = buttonTexts(root),
+    )
+  }
+
+  /**
+   * Reads the options of the test run, [texts] fills in what the app leaves out. The test uses UTC,
+   * so it also works in an hour that happens twice.
+   */
+  fun parseTest(json: String, texts: TestTexts, now: Instant): ReminderSpec {
+    val root = root(json)
+    root.allowOnly(PRESENTATION_KEYS + setOf("inSeconds", "level", "title", "body", "doneText"))
+    val seconds = root.int("inSeconds", 1..SpecLimits.MAX_TEST_SECONDS)
+    val at = now.truncatedTo(ChronoUnit.SECONDS).plusSeconds(seconds + 1L)
+    val zone = ZoneId.of("UTC")
+    return ReminderSpec(
+      id = SpecLimits.RESERVED_ID_PREFIX + "test",
+      schedule = Schedule.Once(LocalDateTime.ofInstant(at, zone)),
+      timeZone = TimeZonePolicy.Fixed(zone),
+      stages =
+        listOf(
+          Stage(
+            afterMinutes = 0,
+            title = root.optText("title", SpecLimits.MAX_TITLE_LENGTH) ?: texts.title,
+            body = root.optText("body", SpecLimits.MAX_BODY_LENGTH) ?: texts.body,
+            level = level(root),
+          )
+        ),
+      actions =
+        listOf(
+          Action(
+            id = "done",
+            title = root.optText("doneText", SpecLimits.MAX_TITLE_LENGTH) ?: texts.action,
+            completes = true,
+          )
+        ),
+      sound = sound(root),
+      vibrate = root.optBoolean("vibrate") ?: true,
       lockScreen = lockScreen(root),
       theme = theme(root),
       buttonTexts = buttonTexts(root),
@@ -157,7 +203,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
     node.allowOnly(
       setOf("afterMinutes", "title", "body", "level", "repeatEveryMinutes", "repeatCount")
     )
-    val levelText = node.text("level", 20)
+    val level = level(node)
     val every = node.optInt("repeatEveryMinutes", 1..SpecLimits.MAX_REPEAT_EVERY_MINUTES)
     val count = node.optInt("repeatCount", 1..SpecLimits.MAX_REPEAT_COUNT)
     if (every == null && count != null) {
@@ -170,13 +216,15 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       afterMinutes = node.int("afterMinutes", 0..SpecLimits.MAX_AFTER_MINUTES),
       title = node.text("title", SpecLimits.MAX_TITLE_LENGTH),
       body = node.optText("body", SpecLimits.MAX_BODY_LENGTH),
-      level =
-        Level.fromJson(levelText)
-          ?: node.fail("level", "must be one of ${Level.entries.joinToString { it.json }}"),
+      level = level,
       repeatEveryMinutes = every,
       repeatCount = count,
     )
   }
+
+  private fun level(node: Node): Level =
+    Level.fromJson(node.text("level", 20))
+      ?: node.fail("level", "must be one of ${Level.entries.joinToString { it.json }}")
 
   private fun actions(root: Node): List<Action> {
     val actions =
@@ -316,19 +364,9 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
   companion object {
     private const val FOLLOW_DEVICE = "follow-device"
     private val COLOR = Regex("#[0-9a-fA-F]{6}")
+    private val PRESENTATION_KEYS = setOf("sound", "vibrate", "lockScreen", "theme", "buttonTexts")
     private val COMMON_KEYS =
-      setOf(
-        "id",
-        "schedule",
-        "timeZone",
-        "actions",
-        "sound",
-        "vibrate",
-        "snoozeMinutes",
-        "lockScreen",
-        "theme",
-        "buttonTexts",
-      )
+      PRESENTATION_KEYS + setOf("id", "schedule", "timeZone", "actions", "snoozeMinutes")
     private val WEEKDAYS =
       linkedMapOf(
         "mon" to DayOfWeek.MONDAY,

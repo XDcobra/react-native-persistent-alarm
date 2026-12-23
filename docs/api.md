@@ -200,13 +200,24 @@ notifications, channels and sound, and the settings of the app for the rest.
 ### runTest
 
 ```ts
-function runTest(options: {
-  inSeconds: number;
-  level: Level;
-}): Promise<ScheduleResult>;
+function runTest(options: TestOptions): Promise<ScheduleResult>;
 ```
 
-Shows one level in 1 to 3600 seconds. Its events carry the id `__test`.
+Shows one level soon, so the user can see and hear it. Its events carry the id `__test`. Call
+`cancel('__test')` to end the test. That stops one that rings and removes one that is still planned.
+
+| Option        | Type                                   | Default                      | Description                                               |
+| ------------- | -------------------------------------- | ---------------------------- | --------------------------------------------------------- |
+| `inSeconds`   | `number`                               | required                     | When it starts, 1 to 3600                                 |
+| `level`       | [`Level`](#level)                      | required                     | The level to show                                         |
+| `title`       | `string`                               | In the language of the phone | The headline                                              |
+| `body`        | `string`                               | In the language of the phone | A second line                                             |
+| `doneText`    | `string`                               | In the language of the phone | The text of the button that completes the test            |
+| `sound`       | `string`                               | `'default'`                  | Like in the [common options](#common-options)             |
+| `vibrate`     | `boolean`                              | `true`                       | Like in the common options                                |
+| `lockScreen`  | `'full'`, `'title-only'` or `'hidden'` | `'full'`                     | Like in the common options                                |
+| `theme`       | `{ background, text, accent }`         |                              | Like in the common options                                |
+| `buttonTexts` | `{ stop?, snooze? }`                   |                              | Like in the common options. The test has no snooze button |
 
 ## Types
 

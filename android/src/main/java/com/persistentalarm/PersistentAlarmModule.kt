@@ -8,21 +8,16 @@ import android.os.Build
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.modules.core.PermissionAwareActivity
-import com.persistentalarm.core.Action
 import com.persistentalarm.core.AlarmEvent
 import com.persistentalarm.core.EventSource
 import com.persistentalarm.core.ItemSpec
-import com.persistentalarm.core.Level
 import com.persistentalarm.core.LocalTimes
 import com.persistentalarm.core.OccurrenceCalculator
-import com.persistentalarm.core.ReminderSpec
-import com.persistentalarm.core.Schedule
 import com.persistentalarm.core.Sound
 import com.persistentalarm.core.SpecException
 import com.persistentalarm.core.SpecLimits
 import com.persistentalarm.core.SpecParser
-import com.persistentalarm.core.Stage
-import com.persistentalarm.core.TimeZonePolicy
+import com.persistentalarm.core.TestTexts
 import com.persistentalarm.engine.Cause
 import com.persistentalarm.engine.EngineException
 import com.persistentalarm.engine.ScheduleOutcome
@@ -31,9 +26,6 @@ import com.persistentalarm.reliability.SettingsOpener
 import com.persistentalarm.reliability.SettingsTarget
 import com.persistentalarm.store.StoredItem
 import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -134,15 +126,14 @@ class PersistentAlarmModule(reactContext: ReactApplicationContext) :
   }
 
   override fun runTest(options: String, promise: Promise) = schedule(promise) {
-    val json = JSONObject(options)
-    val seconds = json.optInt("inSeconds", -1)
-    if (seconds !in 1..MAX_TEST_SECONDS) {
-      throw SpecException("inSeconds", "must be a whole number between 1 and $MAX_TEST_SECONDS")
-    }
-    val level =
-      Level.fromJson(json.optString("level"))
-        ?: throw SpecException("level", "must be one of ${Level.entries.joinToString { it.json }}")
-    testSpec(seconds, level)
+    val context: Context = runtime.context
+    val texts =
+      TestTexts(
+        title = context.getString(R.string.persistent_alarm_test_title),
+        body = context.getString(R.string.persistent_alarm_test_body),
+        action = context.getString(R.string.persistent_alarm_test_action),
+      )
+    parser.parseTest(options, texts, Instant.now())
   }
 
   override fun requestNotificationPermission(promise: Promise) {
@@ -218,34 +209,6 @@ class PersistentAlarmModule(reactContext: ReactApplicationContext) :
       .put("options", SpecParser.write(item.spec))
   }
 
-  /** The test uses UTC, so it also works in an hour that happens twice. */
-  private fun testSpec(seconds: Int, level: Level): ReminderSpec {
-    val at = Instant.now().plusSeconds(seconds.toLong()).truncatedTo(ChronoUnit.SECONDS)
-    val context: Context = runtime.context
-    return ReminderSpec(
-      id = TEST_ID,
-      schedule = Schedule.Once(LocalDateTime.ofInstant(at.plusSeconds(1), ZoneOffset.UTC)),
-      timeZone = TimeZonePolicy.Fixed(ZoneOffset.UTC),
-      stages =
-        listOf(
-          Stage(
-            afterMinutes = 0,
-            title = context.getString(R.string.persistent_alarm_test_title),
-            body = context.getString(R.string.persistent_alarm_test_body),
-            level = level,
-          )
-        ),
-      actions =
-        listOf(
-          Action(
-            id = "done",
-            title = context.getString(R.string.persistent_alarm_test_action),
-            completes = true,
-          )
-        ),
-    )
-  }
-
   /** Runs [work] on the thread of the library and turns errors into readable rejections. */
   private fun answer(promise: Promise, work: () -> String?) {
     runtime.execute {
@@ -265,9 +228,7 @@ class PersistentAlarmModule(reactContext: ReactApplicationContext) :
 
   companion object {
     const val NAME = NativePersistentAlarmSpec.NAME
-    private const val TEST_ID = SpecLimits.RESERVED_ID_PREFIX + "test"
     private const val MAX_EVENTS = 500
-    private const val MAX_TEST_SECONDS = 3600
     private const val PERMISSION_REQUEST = 0x5041
   }
 }

@@ -22,6 +22,7 @@ enum SpecLimits {
   static let maxRepeatCount = 500
   static let maxChainTriggers = 1000
   static let maxSnoozeMinutes = 24 * 60
+  static let maxTestSeconds = 3600
 
   /// Ids with this prefix belong to the library, for example the test run.
   static let reservedIdPrefix = "__"
@@ -34,10 +35,19 @@ private let weekdays: [(name: String, day: Weekday)] = [
   ("fri", .friday), ("sat", .saturday), ("sun", .sunday),
 ]
 
-private let commonKeys: Set<String> = [
-  "id", "schedule", "timeZone", "actions", "sound", "vibrate", "snoozeMinutes", "lockScreen",
-  "theme", "buttonTexts",
+private let presentationKeys: Set<String> = [
+  "sound", "vibrate", "lockScreen", "theme", "buttonTexts",
 ]
+private let commonKeys = presentationKeys.union([
+  "id", "schedule", "timeZone", "actions", "snoozeMinutes",
+])
+
+/// The texts of the test run for an app that does not bring its own.
+struct TestTexts {
+  var title = "Test"
+  var body = "This is how it looks and sounds."
+  var action = "Done"
+}
 
 /// Reads items from JSON.
 ///
@@ -47,16 +57,7 @@ struct SpecParser {
   var rejectUnknownKeys = true
 
   func parse(_ kind: ItemKind, _ json: String) throws -> ItemSpec {
-    let value: Any
-    do {
-      value = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
-    } catch {
-      throw SpecError(path: "", reason: "must be a JSON object (it cannot be read)")
-    }
-    guard let object = value as? [String: Any] else {
-      throw SpecError(path: "", reason: "must be a JSON object")
-    }
-    let root = Node(object, path: "", strict: rejectUnknownKeys)
+    let root = try root(json)
     try root.allowOnly(commonKeys.union(kind == .alarm ? ["title", "body"] : ["stages"]))
     return ItemSpec(
       id: try root.id(),
@@ -73,6 +74,51 @@ struct SpecParser {
       theme: try theme(root),
       buttonTexts: try buttonTexts(root)
     )
+  }
+
+  /// Reads the options of the test run, `texts` fills in what the app leaves out. The test uses
+  /// UTC, so it also works in an hour that happens twice.
+  func parseTest(_ json: String, _ texts: TestTexts, now: Instant) throws -> ItemSpec {
+    let root = try root(json)
+    try root.allowOnly(
+      presentationKeys.union(["inSeconds", "level", "title", "body", "doneText"])
+    )
+    let seconds = try root.int("inSeconds", 1...SpecLimits.maxTestSeconds)
+    let at = Instant(seconds: now.seconds).adding(seconds: Int64(seconds) + 1)
+    let utc = TimeZone(secondsFromGMT: 0)!
+    let stage = Stage(
+      afterMinutes: 0,
+      title: try root.optionalText("title", SpecLimits.maxTitleLength) ?? texts.title,
+      body: try root.optionalText("body", SpecLimits.maxBodyLength) ?? texts.body,
+      level: try level(root)
+    )
+    let done = try root.optionalText("doneText", SpecLimits.maxTitleLength) ?? texts.action
+    return ItemSpec(
+      id: SpecLimits.reservedIdPrefix + "test",
+      kind: .reminder,
+      schedule: .once(OccurrenceCalculator.local(at, utc)),
+      timeZone: .fixed(name: "UTC", zone: utc),
+      stages: [stage],
+      actions: [Action(id: "done", title: done, completes: true)],
+      sound: try sound(root),
+      vibrate: try root.optionalBool("vibrate") ?? true,
+      lockScreen: try lockScreen(root),
+      theme: try theme(root),
+      buttonTexts: try buttonTexts(root)
+    )
+  }
+
+  private func root(_ json: String) throws -> Node {
+    let value: Any
+    do {
+      value = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
+    } catch {
+      throw SpecError(path: "", reason: "must be a JSON object (it cannot be read)")
+    }
+    guard let object = value as? [String: Any] else {
+      throw SpecError(path: "", reason: "must be a JSON object")
+    }
+    return Node(object, path: "", strict: rejectUnknownKeys)
   }
 
   private func schedule(_ node: Node) throws -> Schedule {
@@ -175,7 +221,7 @@ struct SpecParser {
     try node.allowOnly([
       "afterMinutes", "title", "body", "level", "repeatEveryMinutes", "repeatCount",
     ])
-    let levelText = try node.text("level", 20)
+    let level = try level(node)
     let every = try node.optionalInt("repeatEveryMinutes", 1...SpecLimits.maxRepeatEveryMinutes)
     let count = try node.optionalInt("repeatCount", 1...SpecLimits.maxRepeatCount)
     if every == nil && count != nil {
@@ -187,9 +233,6 @@ struct SpecParser {
     let after = try node.int("afterMinutes", 0...SpecLimits.maxAfterMinutes)
     let title = try node.text("title", SpecLimits.maxTitleLength)
     let body = try node.optionalText("body", SpecLimits.maxBodyLength)
-    guard let level = Level(rawValue: levelText) else {
-      throw node.error("level", "must be one of \(names(Level.self))")
-    }
     return Stage(
       afterMinutes: after,
       title: title,
@@ -198,6 +241,13 @@ struct SpecParser {
       repeatEveryMinutes: every,
       repeatCount: count
     )
+  }
+
+  private func level(_ node: Node) throws -> Level {
+    guard let level = Level(rawValue: try node.text("level", 20)) else {
+      throw node.error("level", "must be one of \(names(Level.self))")
+    }
+    return level
   }
 
   private func actions(_ root: Node) throws -> [Action] {

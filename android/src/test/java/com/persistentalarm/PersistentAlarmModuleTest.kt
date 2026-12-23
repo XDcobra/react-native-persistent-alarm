@@ -181,6 +181,36 @@ class PersistentAlarmModuleTest {
     )
   }
 
+  private fun plannedTest() =
+    list { module.getScheduled(it) }.getJSONObject(0).getJSONObject("options")
+
+  @Test
+  fun `a test has the texts of the phone or those of the app`() {
+    ask { module.runTest("""{"inSeconds":10,"level":"alarm"}""", it) }
+    val stage = plannedTest().getJSONArray("stages").getJSONObject(0)
+    assertEquals("Test", stage.getString("title"))
+    assertEquals("This is how it looks and sounds.", stage.getString("body"))
+    assertEquals("Done", plannedTest().getJSONArray("actions").getJSONObject(0).getString("title"))
+
+    val own = """{"inSeconds":10,"level":"alarm","title":"Probe","doneText":"Ok","sound":"silent"}"""
+    ask { module.runTest(own, it) }
+    assertEquals(
+      "Probe",
+      plannedTest().getJSONArray("stages").getJSONObject(0).getString("title"),
+    )
+    assertEquals("Ok", plannedTest().getJSONArray("actions").getJSONObject(0).getString("title"))
+    assertEquals("silent", plannedTest().getString("sound"))
+  }
+
+  @Test
+  fun `a planned test can be cancelled`() {
+    ask { module.runTest("""{"inSeconds":10,"level":"alarm"}""", it) }
+    assertEquals(1, list { module.getScheduled(it) }.length())
+    assertNull(ask { module.cancel("__test", it) }.errorCode)
+    assertEquals(0, list { module.getScheduled(it) }.length())
+    assertNull(ask { module.cancel("__test", it) }.errorCode)
+  }
+
   @Test
   fun `the permission for alarms follows the setting of the phone`() {
     assertEquals("granted", ask { module.requestAlarmPermission(it) }.value)

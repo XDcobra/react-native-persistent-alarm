@@ -20,18 +20,9 @@ struct ApiError: Error, Equatable {
   }
 }
 
-/// The texts of the test run. The app can translate them.
-struct TestTexts {
-  var title = "Test"
-  var body = "This is how it looks and sounds."
-  var action = "Done"
-}
-
 /// The functions of the library with JSON as input and output, the same as on Android.
 final class LibraryApi {
-  static let testId = SpecLimits.reservedIdPrefix + "test"
   private static let maxEvents = 500
-  private static let maxTestSeconds = 3600
 
   private let engine: AlarmEngine
   private let clock: EngineClock
@@ -94,38 +85,7 @@ final class LibraryApi {
   }
 
   func runTest(_ options: String) throws -> String {
-    let parsed = try? JSONSerialization.jsonObject(with: Data(options.utf8))
-    guard let json = parsed as? [String: Any] else {
-      throw SpecError(path: "", reason: "must be a JSON object")
-    }
-    guard
-      let seconds = (json["inSeconds"] as? Double).flatMap({ Int(exactly: $0) }),
-      1...LibraryApi.maxTestSeconds ~= seconds
-    else {
-      throw SpecError(
-        path: "inSeconds",
-        reason: "must be a whole number between 1 and \(LibraryApi.maxTestSeconds)"
-      )
-    }
-    guard let level = (json["level"] as? String).flatMap(Level.init) else {
-      let names = Level.allCases.map(\.rawValue).joined(separator: ", ")
-      throw SpecError(path: "level", reason: "must be one of \(names)")
-    }
-    return try schedule(testSpec(seconds: seconds, level: level))
-  }
-
-  /// The test uses UTC, so it also works in an hour that happens twice.
-  private func testSpec(seconds: Int, level: Level) -> ItemSpec {
-    let utc = TimeZone(secondsFromGMT: 0)!
-    let at = Instant(seconds: clock.now().seconds).adding(seconds: Int64(seconds) + 1)
-    return ItemSpec(
-      id: LibraryApi.testId,
-      kind: .reminder,
-      schedule: .once(OccurrenceCalculator.local(at, utc)),
-      timeZone: .fixed(name: "UTC", zone: utc),
-      stages: [Stage(afterMinutes: 0, title: texts.title, body: texts.body, level: level)],
-      actions: [Action(id: "done", title: texts.action, completes: true)]
-    )
+    try schedule(try SpecParser().parseTest(options, texts, now: clock.now()))
   }
 
   private func schedule(_ spec: ItemSpec) throws -> String {

@@ -163,7 +163,10 @@ export async function openSettings(target: SettingsTarget): Promise<void> {
   await native.openSettings(target);
 }
 
-/** Lets the user see and hear a level. The events carry the id `__test`. */
+/**
+ * Lets the user see and hear a level. The events carry the id `__test`.
+ * `cancel('__test')` ends the test, whether it is planned or already rings.
+ */
 export async function runTest(options: TestOptions): Promise<ScheduleResult> {
   validateTest(options);
   return JSON.parse(await native.runTest(JSON.stringify(options)));

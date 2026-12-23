@@ -56,6 +56,28 @@ class SharedCasesTest {
   }
 
   @Test
+  fun `options of the test run`() {
+    val texts = TestTexts(title = "Test", body = "How it looks", action = "Done")
+    val now = Instant.parse("2026-12-22T07:00:00.500Z")
+    val cases = JSONObject(read("run-test.json"))
+    for (case in cases.getJSONArray("valid").objects()) {
+      val spec = parser.parseTest(case.getJSONObject("input").toString(), texts, now)
+      val written = SpecParser.write(spec)
+      assertEquals(case.getString("name"), plain(case.getJSONObject("output")), plain(written))
+      val stored = SpecParser(rejectUnknownKeys = false).parseReminder(written.toString())
+      assertEquals(case.getString("name"), spec, stored)
+    }
+    for (case in cases.getJSONArray("invalid").objects()) {
+      val message = case.getString("message")
+      val error =
+        assertThrows(message, SpecException::class.java) {
+          parser.parseTest(case.getJSONObject("input").toString(), texts, now)
+        }
+      assertEquals(message, error.message)
+    }
+  }
+
+  @Test
   fun `next occurrences`() {
     for (case in JSONArray(read("occurrences.json")).objects()) {
       val name = case.getString("name")

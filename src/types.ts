@@ -261,9 +261,19 @@ export interface Subscription {
   remove(): void;
 }
 
-export interface TestOptions {
+/** Without the optional fields the test has the defaults of an alarm. */
+export interface TestOptions extends Pick<
+  CommonOptions,
+  'sound' | 'vibrate' | 'lockScreen' | 'theme' | 'buttonTexts'
+> {
+  /** 1 to 3600. */
   inSeconds: number;
   level: Level;
+  /** By default the texts follow the language of the phone. */
+  title?: string;
+  body?: string;
+  /** The button that completes the test. */
+  doneText?: string;
 }
 
 /**

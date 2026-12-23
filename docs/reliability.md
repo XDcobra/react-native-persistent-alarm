@@ -55,7 +55,29 @@ import { runTest } from 'react-native-persistent-alarm';
 await runTest({ inSeconds: 10, level: 'alarm' });
 ```
 
-Its events carry the id `__test`.
+Its events carry the id `__test`. An app with its own language or colors passes them along, with the
+same options as for an alarm:
+
+```ts
+await runTest({
+  inSeconds: 10,
+  level: 'alarm',
+  title: 'Test alarm',
+  body: 'This is how it looks and sounds.',
+  doneText: 'Done',
+  buttonTexts: { stop: 'Stop' },
+  theme: { background: '#102030', text: '#FFFFFF', accent: '#FF9500' },
+});
+```
+
+When the user answers in your app whether it rang, end the test. `cancel` stops one that rings, and
+one that is still planned never starts:
+
+```ts
+import { cancel } from 'react-native-persistent-alarm';
+
+await cancel('__test');
+```
 
 ## What no library can change
 

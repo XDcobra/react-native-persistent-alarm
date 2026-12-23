@@ -29,17 +29,20 @@ export const LIMITS = {
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const LEVELS = ['quiet', 'normal', 'loud', 'alarm'];
 const LOCK_SCREEN = ['full', 'title-only', 'hidden'];
+const PRESENTATION_KEYS = [
+  'sound',
+  'vibrate',
+  'lockScreen',
+  'theme',
+  'buttonTexts',
+];
 const COMMON_KEYS = [
+  ...PRESENTATION_KEYS,
   'id',
   'schedule',
   'timeZone',
   'actions',
-  'sound',
-  'vibrate',
   'snoozeMinutes',
-  'lockScreen',
-  'theme',
-  'buttonTexts',
 ];
 
 type Fields = Record<string, unknown>;
@@ -92,8 +95,26 @@ export function validateSnooze(minutes: unknown): void {
 
 export function validateTest(options: unknown): void {
   const root = object(options, 'options');
+  onlyKeys(root, '', [
+    ...PRESENTATION_KEYS,
+    'inSeconds',
+    'level',
+    'title',
+    'body',
+    'doneText',
+  ]);
   integer(root.inSeconds, 'inSeconds', 1, LIMITS.testSeconds);
   oneOf(root.level, 'level', LEVELS);
+  optional(root.title, 'title', (value, path) =>
+    text(value, path, LIMITS.titleLength)
+  );
+  optional(root.body, 'body', (value, path) =>
+    text(value, path, LIMITS.bodyLength)
+  );
+  optional(root.doneText, 'doneText', (value, path) =>
+    text(value, path, LIMITS.titleLength)
+  );
+  validatePresentation(root);
 }
 
 function validateCommon(root: Fields) {
@@ -111,11 +132,16 @@ function validateCommon(root: Fields) {
     onlyKeys(zone, path, ['fixed']);
     text(zone.fixed, `${path}.fixed`, 100);
   });
-  optional(root.sound, 'sound', (value, path) => text(value, path, 1000));
-  optional(root.vibrate, 'vibrate', bool);
   optional(root.snoozeMinutes, 'snoozeMinutes', (value, path) =>
     integer(value, path, 1, LIMITS.snoozeMinutes)
   );
+  validatePresentation(root);
+}
+
+/** What alarms, reminders and the test have in common. */
+function validatePresentation(root: Fields) {
+  optional(root.sound, 'sound', (value, path) => text(value, path, 1000));
+  optional(root.vibrate, 'vibrate', bool);
   optional(root.lockScreen, 'lockScreen', (value, path) =>
     oneOf(value, path, LOCK_SCREEN)
   );

@@ -160,9 +160,11 @@ describe('requests', () => {
     ]);
     await expect(requestNotificationPermission()).resolves.toBe('granted');
     await expect(requestAlarmPermission()).resolves.toBe('unsupported');
-    await expect(runTest({ inSeconds: 10, level: 'loud' })).resolves.toEqual({
-      id: '__test',
-    });
+    const test = { inSeconds: 10, level: 'loud', title: 'Hello' } as const;
+    await expect(runTest(test)).resolves.toEqual({ id: '__test' });
+    expect(JSON.parse(mockNative.runTest.mock.calls[0]![0])).toEqual(test);
+    await cancel('__test');
+    expect(mockNative.cancel).toHaveBeenCalledWith('__test');
   });
 });
 

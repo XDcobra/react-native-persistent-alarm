@@ -123,6 +123,50 @@ final class ApiTests: XCTestCase {
     XCTAssertEqual(code(try api.runTest("[]")), "E_INVALID_ARGUMENT")
   }
 
+  func testATestHasTheTextsOfThePhoneOrThoseOfTheApp() throws {
+    let texts = TestTexts(title: "Prueba", body: "Así suena", action: "Listo")
+    api = LibraryApi(engine: h.engine, clock: h.phone, texts: texts) { [unowned self] in status }
+    _ = try api.runTest(#"{"inSeconds":10,"level":"alarm"}"#)
+    XCTAssertEqual(try h.engine.items()[0].spec.stages[0].title, "Prueba")
+    XCTAssertEqual(try h.engine.items()[0].spec.stages[0].body, "Así suena")
+    XCTAssertEqual(try h.engine.items()[0].spec.actions[0].title, "Listo")
+    let own = #"{"inSeconds":10,"level":"alarm","title":"Probe","doneText":"Ok"}"#
+    _ = try api.runTest(own)
+    let alarms = h.phone.scheduledAlarms.values.map(\.content)
+    XCTAssertEqual(alarms.map(\.title), ["Probe"])
+    XCTAssertEqual(alarms.map { $0.actions[0].title }, ["Ok"])
+    // AlarmKit cannot be silent, so a silent test uses notifications.
+    _ = try api.runTest(own.replacingOccurrences(of: "}", with: #","sound":"silent"}"#))
+    XCTAssertEqual(h.phone.scheduledAlarms, [:])
+    XCTAssertEqual(Set(h.phone.planned.values.map(\.content.title)), ["Probe"])
+    XCTAssertTrue(h.phone.planned.values.allSatisfy { $0.content.sound == .silent })
+  }
+
+  func testCancelEndsATestWhetherItRingsOrIsPlanned() throws {
+    let test = #"{"inSeconds":10,"level":"alarm"}"#
+    for access in [AlarmAccess.allowed, .denied] {
+      h.phone.alarmAccess = access
+      // Two minutes in, a test without AlarmKit is visible and has repeats that are still to come.
+      _ = try api.runTest(test)
+      h.phone.pass(until: h.phone.time.adding(minutes: 2))
+      XCTAssertEqual(h.phone.ringing.isEmpty, access == .denied)
+      XCTAssertEqual(h.phone.visible.isEmpty, access == .allowed)
+      XCTAssertEqual(h.phone.planned.isEmpty, access == .allowed)
+      try h.engine.cancel("__test")
+      XCTAssertEqual(h.phone.ringing, [])
+      XCTAssertEqual(h.phone.scheduledAlarms, [:])
+      XCTAssertEqual(h.phone.visible, [])
+      XCTAssertEqual(h.phone.planned, [:])
+
+      _ = try api.runTest(test)
+      try h.engine.cancel("__test")
+      let shows = h.phone.shows.count
+      h.phone.pass(until: h.phone.time.adding(minutes: 10))
+      XCTAssertEqual(h.phone.ringing, [])
+      XCTAssertEqual(h.phone.shows.count, shows)
+    }
+  }
+
   func testTheReportListsOnlyWhatExistsOnIOS() throws {
     let ids = list(try api.getReliability()).map { $0["id"] as! String }
     XCTAssertEqual(

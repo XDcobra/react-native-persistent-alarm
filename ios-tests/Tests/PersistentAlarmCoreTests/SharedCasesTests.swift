@@ -39,6 +39,27 @@ final class SharedCasesTests: XCTestCase {
     }
   }
 
+  func testOptionsOfTheTestRun() throws {
+    let texts = TestTexts(title: "Test", body: "How it looks", action: "Done")
+    let now = Instant(millis: moment("2026-12-22T07:00:00Z").millis + 500)
+    let cases = try read("run-test.json") as! [String: [[String: Any]]]
+    for item in cases["valid"]! {
+      let name = item["name"] as! String
+      let spec = try SpecParser().parseTest(Json.text(item["input"]!), texts, now: now)
+      let written = Json.text(SpecWriter.write(spec))
+      XCTAssertEqual(written, Json.text(item["output"]!), name)
+      let stored = try SpecParser(rejectUnknownKeys: false).parse(.reminder, written)
+      XCTAssertEqual(Json.text(SpecWriter.write(stored)), written, name)
+    }
+    for item in cases["invalid"]! {
+      let message = item["message"] as! String
+      let input = Json.text(item["input"]!)
+      XCTAssertThrowsError(try SpecParser().parseTest(input, texts, now: now), message) {
+        XCTAssertEqual(($0 as? SpecError)?.message, message)
+      }
+    }
+  }
+
   func testNextOccurrences() throws {
     for item in try read("occurrences.json") as! [[String: Any]] {
       let name = item["name"] as! String

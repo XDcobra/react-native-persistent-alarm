@@ -134,6 +134,7 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
   `Localizable.strings` of your app: `persistent_alarm_stop`, `persistent_alarm_snooze`,
   `persistent_alarm_missed` (with `%@` for the time), `persistent_alarm_test_title`,
   `persistent_alarm_test_body` and `persistent_alarm_test_action`.
+  [`runTest`](api.md#runtest) also takes the texts of the test as options.
 - **Icon (Android):** A drawable with the name `persistent_alarm_notification` replaces the icon.
 
 ### Alarms of iOS 26

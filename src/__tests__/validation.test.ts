@@ -183,4 +183,27 @@ describe('validation', () => {
       'inSeconds: must be a whole number between 1 and 3600'
     );
   });
+
+  it('checks the options of the test like those of an alarm', () => {
+    const testError = (change: object) =>
+      errorOf(() => validateTest({ inSeconds: 10, level: 'alarm', ...change }));
+    const { sound, vibrate, lockScreen, theme, buttonTexts } = reminder;
+    const look = { sound, vibrate, lockScreen, theme, buttonTexts };
+    expect(testError({})).toBe('no error');
+    expect(
+      testError({ ...look, title: 'Test', body: 'Hello', doneText: 'Done' })
+    ).toBe('no error');
+    expect(testError({ title: '' })).toBe('title: must not be empty');
+    expect(testError({ body: 5 })).toBe('body: must be a string');
+    expect(testError({ doneText: 'x'.repeat(201) })).toBe(
+      'doneText: must not be longer than 200 characters'
+    );
+    expect(testError({ vibrate: 'no' })).toBe('vibrate: must be true or false');
+    expect(testError({ theme: { ...theme, accent: 'red' } })).toBe(
+      'theme.accent: must be a color like #1A2B3C'
+    );
+    expect(testError({ snoozeMinutes: 5 })).toBe(
+      'snoozeMinutes: is not a known option'
+    );
+  });
 });

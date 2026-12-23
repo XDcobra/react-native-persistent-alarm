@@ -4,7 +4,9 @@ import com.persistentalarm.core.EventSource
 import com.persistentalarm.core.Level
 import com.persistentalarm.core.OccurrenceStatus
 import com.persistentalarm.core.Schedule
+import com.persistentalarm.core.SpecParser
 import com.persistentalarm.core.Stage
+import com.persistentalarm.core.TestTexts
 import com.persistentalarm.engine.EngineHarness.Companion.TODAY
 import com.persistentalarm.engine.EngineHarness.Companion.TOMORROW
 import com.persistentalarm.engine.EngineHarness.Companion.alarm
@@ -576,6 +578,27 @@ class AlarmEngineTest {
     engine.act("wake-up", TODAY, "up", true, EventSource.NOTIFICATION)
     engine.dismissed("wake-up", TODAY)
     assertEquals(2, h.events().size)
+  }
+
+  @Test
+  fun `cancel ends a test that rings, and a planned one never rings`() {
+    val texts = TestTexts("Test", "How it looks", "Done")
+    val options = """{"inSeconds":10,"level":"alarm"}"""
+    engine.schedule(SpecParser().parseTest(options, texts, h.clock.now))
+    h.runUntil("2026-12-22T07:01")
+    assertEquals("__test", h.presenter.ringing?.id)
+    engine.cancel("__test")
+    assertNull(h.presenter.ringing)
+    assertTrue(h.presenter.visible.isEmpty())
+    assertTrue(h.registrar.triggers.isEmpty())
+
+    engine.schedule(SpecParser().parseTest(options, texts, h.clock.now))
+    engine.cancel("__test")
+    h.runUntil("2026-12-22T07:30")
+    // Android may still deliver a trigger that was on its way.
+    engine.process(Cause.DELIVERY, "__test")
+    assertEquals(1, h.presenter.rings.size)
+    assertEquals(listOf("fired"), h.types())
   }
 
   // Delivery of events
