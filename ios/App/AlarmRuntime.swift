@@ -291,6 +291,7 @@ final class AlarmRuntime: @unchecked Sendable {
     let settings = try settings()
     return SystemStatus(
       notificationsAllowed: settings.allowsNotifications,
+      canAskForNotifications: settings.authorizationStatus == .notDetermined,
       soundAllowed: settings.soundSetting == .enabled,
       timeSensitive: timeSensitive(settings),
       alarms: alarms.access(),

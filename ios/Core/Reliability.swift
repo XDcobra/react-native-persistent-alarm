@@ -9,6 +9,8 @@ struct SystemStatus: Equatable {
   }
 
   var notificationsAllowed = true
+  /// The user has not been asked yet. Until then the settings have no page for notifications.
+  var canAskForNotifications = false
   var soundAllowed = true
   var timeSensitive = Setting.on
   var alarms = AlarmAccess.allowed
@@ -18,6 +20,7 @@ struct SystemStatus: Equatable {
 
   static func == (left: SystemStatus, right: SystemStatus) -> Bool {
     left.notificationsAllowed == right.notificationsAllowed
+      && left.canAskForNotifications == right.canAskForNotifications
       && left.soundAllowed == right.soundAllowed && left.timeSensitive == right.timeSensitive
       && left.alarms == right.alarms && left.receivesReactions == right.receivesReactions
   }
@@ -74,7 +77,10 @@ struct Reliability {
   }
 
   private var notifications: ReliabilityIssue {
-    issue("notifications", status.notificationsAllowed, settings: "notifications")
+    issue(
+      "notifications", status.notificationsAllowed,
+      settings: status.canAskForNotifications ? nil : "notifications"
+    )
   }
 
   private func sound(_ sound: Sound) -> ReliabilityIssue {
