@@ -10,3 +10,4 @@ All notable changes to this project are documented in this file. The format is b
 - Events that are stored while the app is closed.
 - The full screen view of an alarm can also open while the phone is in use, when the user allows the app to display over other apps (Android).
 - A report of the phone settings that can delay or silence an alarm.
+- `com.persistentalarm.PersistentAlarm` for native Android code of the app, for example a widget on the home screen.

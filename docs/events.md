@@ -51,6 +51,31 @@ Do not wait for `drainEvents` inside its own handler. Calls run one after the ot
 
 The [API reference](api.md#alarmevent) lists all fields.
 
+## Native code on Android
+
+A widget on the home screen has to work while React Native is not running. For that, Kotlin and Java
+code of your app can use `com.persistentalarm.PersistentAlarm`:
+
+```kotlin
+class MainApplication : Application(), ReactApplication {
+  override fun onCreate() {
+    super.onCreate()
+    PersistentAlarm.addListener { event ->
+      if (event.type == "completed") updateWidget(event.id, event.occurrence)
+    }
+  }
+}
+```
+
+- `addListener` reports every event, also for a tap on a notification while the app is closed. The
+  listener has to be quick. The phone [may still be locked](android-setup.md#before-the-first-unlock)
+  after a reboot.
+- `complete(context, id, occurrence)` and `undoComplete(context, id, occurrence)` do the same as in
+  JavaScript, with the source `app`. Call them on a background thread. They return `false` when
+  nothing changed, for example because the phone does not know the occurrence.
+
+`drainEvents` delivers all these events as well.
+
 ## On iOS
 
 iOS runs no code when it shows a notification, and it does not tell whether the user saw it.

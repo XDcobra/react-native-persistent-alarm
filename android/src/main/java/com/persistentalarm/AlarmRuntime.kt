@@ -45,7 +45,10 @@ internal class AlarmRuntime private constructor(val context: Context) {
 
           override fun zone(): ZoneId = ZoneId.systemDefault()
         },
-      onEvents = { events -> liveEvents?.invoke(events) },
+      onEvents = { events ->
+        PersistentAlarm.deliver(events)
+        liveEvents?.invoke(events)
+      },
     )
 
   private val executor =
