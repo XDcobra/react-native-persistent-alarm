@@ -71,6 +71,11 @@ export interface RingScreen {
    * view. Default: false.
    */
   actionsAfterStop?: boolean;
+  /**
+   * The line above the question of `actionsAfterStop`, which says that the
+   * alarm is off. By default it follows the language of the phone.
+   */
+  stoppedText?: string;
 }
 
 interface CommonOptions {

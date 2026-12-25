@@ -143,18 +143,14 @@ internal class RingScreens(
     val column = column()
     column.addView(Space(context), LinearLayout.LayoutParams(0, 0, 1f))
 
+    val stopped =
+      content.ringScreen.stoppedText ?: context.getString(R.string.persistent_alarm_stopped)
     val off =
-      text(context.getString(R.string.persistent_alarm_stopped), 18f, withAlpha(colors.text, 0xCC))
-        .apply {
-          setCompoundDrawablesRelativeWithIntrinsicBounds(
-            R.drawable.persistent_alarm_check,
-            0,
-            0,
-            0,
-          )
-          compoundDrawablePadding = dp(8)
-          compoundDrawableTintList = ColorStateList.valueOf(withAlpha(colors.text, 0xCC))
-        }
+      text(stopped, 18f, withAlpha(colors.text, 0xCC)).apply {
+        setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.persistent_alarm_check, 0, 0, 0)
+        compoundDrawablePadding = dp(8)
+        compoundDrawableTintList = ColorStateList.valueOf(withAlpha(colors.text, 0xCC))
+      }
     column.addView(off, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
     parts += off
 
@@ -192,7 +188,7 @@ internal class RingScreens(
     page.setBackgroundColor(colors.background)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       // Tells a screen reader that the alarm is off and that this is something new.
-      page.accessibilityPaneTitle = off.text
+      page.accessibilityPaneTitle = stopped
     }
     page.addView(scroll(column), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
     if (moves) Motion.rise(parts, dp(16).toFloat())

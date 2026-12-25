@@ -280,10 +280,11 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
   private fun ringScreen(root: Node): RingScreen {
     if (!root.has("ringScreen")) return RingScreen()
     val node = root.child("ringScreen")
-    node.allowOnly(setOf("slideToStop", "actionsAfterStop"))
+    node.allowOnly(setOf("slideToStop", "actionsAfterStop", "stoppedText"))
     return RingScreen(
       slideToStop = node.optBoolean("slideToStop") ?: false,
       actionsAfterStop = node.optBoolean("actionsAfterStop") ?: false,
+      stoppedText = node.optText("stoppedText", SpecLimits.MAX_TITLE_LENGTH),
     )
   }
 
@@ -448,7 +449,8 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
           "ringScreen",
           JSONObject()
             .put("slideToStop", screen.slideToStop)
-            .put("actionsAfterStop", screen.actionsAfterStop),
+            .put("actionsAfterStop", screen.actionsAfterStop)
+            .putOpt("stoppedText", screen.stoppedText),
         )
       }
       return json

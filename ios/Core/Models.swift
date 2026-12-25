@@ -66,6 +66,7 @@ struct ButtonTexts: Equatable {
 struct RingScreen: Equatable {
   var slideToStop = false
   var actionsAfterStop = false
+  var stoppedText: String?
 }
 
 struct Action: Equatable {

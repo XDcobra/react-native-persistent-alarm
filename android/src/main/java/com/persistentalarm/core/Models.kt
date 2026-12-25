@@ -78,6 +78,8 @@ data class RingScreen(
   val slideToStop: Boolean = false,
   /** Shows the body and the actions only after the item was stopped on this view. */
   val actionsAfterStop: Boolean = false,
+  /** Says after the stop that the item is off. Null means the text in the language of the phone. */
+  val stoppedText: String? = null,
 )
 
 data class Action(

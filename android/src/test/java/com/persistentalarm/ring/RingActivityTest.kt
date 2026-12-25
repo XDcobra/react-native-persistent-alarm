@@ -202,6 +202,19 @@ class RingActivityTest {
   private fun keepsScreenOn() =
     view.get().window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
 
+  /** Nothing new can be stored during [work], like on a phone without free space. */
+  private fun withFullStorage(work: () -> Unit) {
+    val database = AlarmDatabase.get(context).writableDatabase
+    database.execSQL(
+      "CREATE TRIGGER full BEFORE INSERT ON events BEGIN SELECT RAISE(ABORT, 'full'); END"
+    )
+    try {
+      work()
+    } finally {
+      database.execSQL("DROP TRIGGER full")
+    }
+  }
+
   private fun assertAsks() {
     assertFalse(view.get().isFinishing)
     assertEquals(listOf("Done", "Not today", "Open", "Later"), buttons())
@@ -275,13 +288,22 @@ class RingActivityTest {
 
   @Test
   fun `the texts of the app are used`() {
-    ring(buttonTexts = ButtonTexts("Aus", "Noch 10 Minuten", "Jetzt nicht"))
+    ring(
+      ringScreen = RingScreen(true, true, stoppedText = "Wecker ist aus"),
+      buttonTexts = ButtonTexts("Aus", "Noch 10 Minuten", "Jetzt nicht"),
+    )
     open()
     assertEquals(listOf("Alarm plants", "Noch 10 Minuten", "Aus"), texts())
     // A screen reader must not read the text of the library in another language.
     assertEquals("Aus", slide()?.contentDescription)
     slideToStop()
+    assertEquals(listOf("Wecker ist aus", "Water the plants"), texts().take(2))
     assertEquals("Jetzt nicht", buttons().last())
+    // A screen reader announces the new view with it.
+    assertEquals(
+      listOf("Wecker ist aus"),
+      decor.tree().mapNotNull { it.accessibilityPaneTitle?.toString() },
+    )
   }
 
   @Test
@@ -557,6 +579,35 @@ class RingActivityTest {
     settle()
     assertAsks()
     assertEquals(listOf("fired", "stopped"), types())
+  }
+
+  @Test
+  fun `an answer that cannot be stored leaves the question open`() {
+    ringAndAsk()
+    withFullStorage {
+      tap("Done")
+      tap("Not today")
+      assertAsks()
+      assertEquals(listOf("fired", "stopped"), types())
+      assertEquals(OccurrenceStatus.ENDED, status())
+    }
+    tap("Done")
+    assertTrue(view.get().isFinishing)
+    assertEquals(listOf("fired", "stopped", "completed"), types())
+  }
+
+  @Test
+  fun `a stop that cannot be stored keeps ringing and asks nothing`() {
+    ringAndOpen()
+    withFullStorage {
+      slideToStop()
+      assertNotNull(RingSession.current)
+      assertNull(RingSession.question)
+      assertEquals(listOf("fired"), types())
+    }
+    pass(Duration.ofSeconds(1))
+    slideToStop()
+    assertAsks()
   }
 
   @Test

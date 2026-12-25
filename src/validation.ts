@@ -167,9 +167,12 @@ function validatePresentation(root: Fields) {
   });
   optional(root.ringScreen, 'ringScreen', (value, path) => {
     const screen = object(value, path);
-    onlyKeys(screen, path, ['slideToStop', 'actionsAfterStop']);
+    onlyKeys(screen, path, ['slideToStop', 'actionsAfterStop', 'stoppedText']);
     optional(screen.slideToStop, `${path}.slideToStop`, bool);
     optional(screen.actionsAfterStop, `${path}.actionsAfterStop`, bool);
+    optional(screen.stoppedText, `${path}.stoppedText`, (entry, entryPath) =>
+      text(entry, entryPath, LIMITS.titleLength)
+    );
   });
 }
 

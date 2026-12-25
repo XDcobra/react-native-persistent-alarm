@@ -234,7 +234,7 @@ final class NotificationTests: XCTestCase {
   func testTheOptionsForAndroidPlanNothingAgain() throws {
     var spec = alarm()
     let before = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
-    spec.ringScreen = RingScreen(slideToStop: true, actionsAfterStop: true)
+    spec.ringScreen = RingScreen(slideToStop: true, actionsAfterStop: true, stoppedText: "All quiet")
     let after = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
     XCTAssertEqual(before, after)
   }

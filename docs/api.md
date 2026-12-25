@@ -240,10 +240,11 @@ Times are local and may contain seconds, like `08:00:30`.
 
 ### RingScreen
 
-| Field              | Type      | Default | Description                                                                                    |
-| ------------------ | --------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `slideToStop`      | `boolean` | `false` | Stop has to be slid instead of tapped, and snooze becomes the largest button                   |
-| `actionsAfterStop` | `boolean` | `false` | The body and the actions only appear after the alarm was stopped on this view. Needs `actions` |
+| Field              | Type      | Default                      | Description                                                                                    |
+| ------------------ | --------- | ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `slideToStop`      | `boolean` | `false`                      | Stop has to be slid instead of tapped, and snooze becomes the largest button                   |
+| `actionsAfterStop` | `boolean` | `false`                      | The body and the actions only appear after the alarm was stopped on this view. Needs `actions` |
+| `stoppedText`      | `string`  | In the language of the phone | The line above the question of `actionsAfterStop` that says that the alarm is off              |
 
 See [Protect against careless taps](alarms-and-reminders.md#protect-against-careless-taps-android).
 

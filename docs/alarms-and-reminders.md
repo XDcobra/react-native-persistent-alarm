@@ -160,8 +160,9 @@ iOS draws a ringing alarm itself and ignores the option.
   `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden` shows a neutral
   text. On iOS the user decides both in the settings of the phone.
 - **Buttons:** `buttonTexts` names the buttons for stopping and snoozing, and `later` the one that
-  [leaves the question](#protect-against-careless-taps-android). Use it when your app has a language
-  setting of its own. From iOS 26.1 on, "Stop" on an alarm always follows the language of the iPhone.
+  [leaves the question](#protect-against-careless-taps-android). The line above that question is
+  `ringScreen.stoppedText`. Use them when your app has a language setting of its own. From iOS 26.1
+  on, "Stop" on an alarm always follows the language of the iPhone.
 - **Other texts:** Declare a string with the same name in your app to replace or translate a text of
   [strings.xml](../android/src/main/res/values/strings.xml). On iOS put these names into the
   `Localizable.strings` of your app: `persistent_alarm_stop`, `persistent_alarm_snooze`,

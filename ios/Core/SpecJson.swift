@@ -310,10 +310,11 @@ struct SpecParser {
   private func ringScreen(_ root: Node) throws -> RingScreen {
     guard root.has("ringScreen") else { return RingScreen() }
     let node = try root.child("ringScreen")
-    try node.allowOnly(["slideToStop", "actionsAfterStop"])
+    try node.allowOnly(["slideToStop", "actionsAfterStop", "stoppedText"])
     return RingScreen(
       slideToStop: try node.optionalBool("slideToStop") ?? false,
-      actionsAfterStop: try node.optionalBool("actionsAfterStop") ?? false
+      actionsAfterStop: try node.optionalBool("actionsAfterStop") ?? false,
+      stoppedText: try node.optionalText("stoppedText", SpecLimits.maxTitleLength)
     )
   }
 
@@ -503,10 +504,12 @@ enum SpecWriter {
       json["buttonTexts"] = texts
     }
     if spec.ringScreen != RingScreen() {
-      json["ringScreen"] = [
+      var screen: [String: Any] = [
         "slideToStop": spec.ringScreen.slideToStop,
         "actionsAfterStop": spec.ringScreen.actionsAfterStop,
       ]
+      screen["stoppedText"] = spec.ringScreen.stoppedText
+      json["ringScreen"] = screen
     }
     return json
   }

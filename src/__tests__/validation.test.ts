@@ -37,7 +37,11 @@ const reminder: ReminderOptions = {
   lockScreen: 'title-only',
   theme: { background: '#102030', text: '#ffffff', accent: '#00FF00' },
   buttonTexts: { stop: 'Quiet', snooze: 'Later', later: 'Not now' },
-  ringScreen: { slideToStop: true, actionsAfterStop: false },
+  ringScreen: {
+    slideToStop: true,
+    actionsAfterStop: false,
+    stoppedText: 'All quiet',
+  },
 };
 
 function errorOf(run: () => void): string {
@@ -70,6 +74,7 @@ describe('validation', () => {
     expect(alarmError({ body: undefined, theme: null })).toBe('no error');
     expect(alarmError({ ringScreen: null })).toBe('no error');
     expect(alarmError({ ringScreen: { slideToStop: null } })).toBe('no error');
+    expect(alarmError({ ringScreen: { stoppedText: null } })).toBe('no error');
     expect(alarmError({ unknown: undefined })).toBe('no error');
   });
 
@@ -108,6 +113,12 @@ describe('validation', () => {
     );
     expect(reminderError({ ringScreen: { actionsAfterStop: 'yes' } })).toBe(
       'ringScreen.actionsAfterStop: must be true or false'
+    );
+    expect(alarmError({ ringScreen: { stoppedText: ' ' } })).toBe(
+      'ringScreen.stoppedText: must not be empty'
+    );
+    expect(alarmError({ ringScreen: { stoppedText: 'x'.repeat(201) } })).toBe(
+      'ringScreen.stoppedText: must not be longer than 200 characters'
     );
     expect(alarmError({ ringScreen: { slide: true } })).toBe(
       'ringScreen.slide: is not a known option'
