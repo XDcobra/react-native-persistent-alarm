@@ -67,6 +67,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       lockScreen = lockScreen(root),
       theme = theme(root),
       buttonTexts = buttonTexts(root),
+      ringScreen = ringScreen(root),
     )
   }
 
@@ -94,6 +95,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       lockScreen = lockScreen(root),
       theme = theme(root),
       buttonTexts = buttonTexts(root),
+      ringScreen = ringScreen(root),
     )
   }
 
@@ -133,6 +135,7 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       lockScreen = lockScreen(root),
       theme = theme(root),
       buttonTexts = buttonTexts(root),
+      ringScreen = ringScreen(root),
     )
   }
 
@@ -266,10 +269,21 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
   private fun buttonTexts(root: Node): ButtonTexts {
     if (!root.has("buttonTexts")) return ButtonTexts()
     val node = root.child("buttonTexts")
-    node.allowOnly(setOf("stop", "snooze"))
+    node.allowOnly(setOf("stop", "snooze", "later"))
     return ButtonTexts(
       stop = node.optText("stop", SpecLimits.MAX_TITLE_LENGTH),
       snooze = node.optText("snooze", SpecLimits.MAX_TITLE_LENGTH),
+      later = node.optText("later", SpecLimits.MAX_TITLE_LENGTH),
+    )
+  }
+
+  private fun ringScreen(root: Node): RingScreen {
+    if (!root.has("ringScreen")) return RingScreen()
+    val node = root.child("ringScreen")
+    node.allowOnly(setOf("slideToStop", "actionsAfterStop"))
+    return RingScreen(
+      slideToStop = node.optBoolean("slideToStop") ?: false,
+      actionsAfterStop = node.optBoolean("actionsAfterStop") ?: false,
     )
   }
 
@@ -364,7 +378,8 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
   companion object {
     private const val FOLLOW_DEVICE = "follow-device"
     private val COLOR = Regex("#[0-9a-fA-F]{6}")
-    private val PRESENTATION_KEYS = setOf("sound", "vibrate", "lockScreen", "theme", "buttonTexts")
+    private val PRESENTATION_KEYS =
+      setOf("sound", "vibrate", "lockScreen", "theme", "buttonTexts", "ringScreen")
     private val COMMON_KEYS =
       PRESENTATION_KEYS + setOf("id", "schedule", "timeZone", "actions", "snoozeMinutes")
     private val WEEKDAYS =
@@ -421,7 +436,19 @@ class SpecParser(private val rejectUnknownKeys: Boolean = true) {
       if (texts != ButtonTexts()) {
         json.put(
           "buttonTexts",
-          JSONObject().putOpt("stop", texts.stop).putOpt("snooze", texts.snooze),
+          JSONObject()
+            .putOpt("stop", texts.stop)
+            .putOpt("snooze", texts.snooze)
+            .putOpt("later", texts.later),
+        )
+      }
+      val screen = spec.ringScreen
+      if (screen != RingScreen()) {
+        json.put(
+          "ringScreen",
+          JSONObject()
+            .put("slideToStop", screen.slideToStop)
+            .put("actionsAfterStop", screen.actionsAfterStop),
         )
       }
       return json

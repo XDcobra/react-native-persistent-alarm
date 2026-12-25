@@ -66,7 +66,19 @@ sealed interface Sound {
 data class Theme(val background: Int, val text: Int, val accent: Int)
 
 /** Texts of the buttons that the library adds. Null means the text in the language of the phone. */
-data class ButtonTexts(val stop: String? = null, val snooze: String? = null)
+data class ButtonTexts(
+  val stop: String? = null,
+  val snooze: String? = null,
+  val later: String? = null,
+)
+
+/** How the full screen view of a ringing item works. */
+data class RingScreen(
+  /** Stop has to be slid instead of tapped. */
+  val slideToStop: Boolean = false,
+  /** Shows the body and the actions only after the item was stopped on this view. */
+  val actionsAfterStop: Boolean = false,
+)
 
 data class Action(
   val id: String,
@@ -107,6 +119,7 @@ sealed interface ItemSpec {
   val lockScreen: LockScreen
   val theme: Theme?
   val buttonTexts: ButtonTexts
+  val ringScreen: RingScreen
 }
 
 data class AlarmSpec(
@@ -122,6 +135,7 @@ data class AlarmSpec(
   override val lockScreen: LockScreen = LockScreen.FULL,
   override val theme: Theme? = null,
   override val buttonTexts: ButtonTexts = ButtonTexts(),
+  override val ringScreen: RingScreen = RingScreen(),
 ) : ItemSpec {
   override val kind: ItemKind
     get() = ItemKind.ALARM
@@ -143,6 +157,7 @@ data class ReminderSpec(
   override val lockScreen: LockScreen = LockScreen.FULL,
   override val theme: Theme? = null,
   override val buttonTexts: ButtonTexts = ButtonTexts(),
+  override val ringScreen: RingScreen = RingScreen(),
 ) : ItemSpec {
   override val kind: ItemKind
     get() = ItemKind.REMINDER

@@ -94,6 +94,7 @@ export default function App() {
         schedule: { type: 'once', at: localTime(60) },
         actions: [{ id: 'up', title: 'I am up', completes: true }],
         snoozeMinutes: 1,
+        ringScreen: { slideToStop: true, actionsAfterStop: true },
         theme,
         ...noise,
       })

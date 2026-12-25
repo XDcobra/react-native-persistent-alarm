@@ -5,11 +5,13 @@ import android.content.Context
 import android.os.PowerManager
 import android.util.Log
 import com.persistentalarm.core.AlarmEvent
+import com.persistentalarm.core.EventType
 import com.persistentalarm.engine.AlarmEngine
 import com.persistentalarm.engine.EngineClock
 import com.persistentalarm.notify.AlertNotifications
 import com.persistentalarm.notify.AndroidPresenter
 import com.persistentalarm.notify.Channels
+import com.persistentalarm.ring.RingSession
 import com.persistentalarm.schedule.AlarmIntents
 import com.persistentalarm.schedule.AlarmScheduler
 import com.persistentalarm.store.AlarmDatabase
@@ -46,6 +48,10 @@ internal class AlarmRuntime private constructor(val context: Context) {
           override fun zone(): ZoneId = ZoneId.systemDefault()
         },
       onEvents = { events ->
+        // Also when the app or the notification was faster than an answer on the full screen view.
+        events
+          .filter { it.type == EventType.COMPLETED }
+          .forEach { RingSession.closeQuestion(it.id, it.occurrence) }
         PersistentAlarm.deliver(events)
         liveEvents?.invoke(events)
       },

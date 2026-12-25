@@ -58,6 +58,14 @@ struct Theme: Equatable {
 struct ButtonTexts: Equatable {
   var stop: String?
   var snooze: String?
+  /// Only Android has this button.
+  var later: String?
+}
+
+/// Only Android can control this. iOS keeps the values, so both platforms report the same options.
+struct RingScreen: Equatable {
+  var slideToStop = false
+  var actionsAfterStop = false
 }
 
 struct Action: Equatable {
@@ -95,4 +103,5 @@ struct ItemSpec: Equatable {
   var lockScreen = LockScreen.full
   var theme: Theme?
   var buttonTexts = ButtonTexts()
+  var ringScreen = RingScreen()
 }

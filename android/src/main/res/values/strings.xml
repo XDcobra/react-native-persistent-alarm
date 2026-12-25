@@ -9,6 +9,9 @@
     <string name="persistent_alarm_channel_backup_vibration">Alarms (backup vibration)</string>
     <string name="persistent_alarm_stop">Stop</string>
     <string name="persistent_alarm_stop_description">Stop ringing</string>
+    <string name="persistent_alarm_slide_to_stop">Slide to stop</string>
+    <string name="persistent_alarm_stopped">Alarm is off</string>
+    <string name="persistent_alarm_later">Later</string>
     <string name="persistent_alarm_snooze">Snooze</string>
     <plurals name="persistent_alarm_snooze_minutes">
         <item quantity="one">Snooze %1$d minute</item>

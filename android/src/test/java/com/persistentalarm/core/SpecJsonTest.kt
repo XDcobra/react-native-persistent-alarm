@@ -179,6 +179,13 @@ class SpecJsonTest {
   }
 
   @Test
+  fun `items stored before the ringing screen had options keep their buttons`() {
+    val stored = SpecParser(rejectUnknownKeys = false).parseReminder(reminder)
+    assertEquals(RingScreen(slideToStop = false, actionsAfterStop = false), stored.ringScreen)
+    assertEquals(false, SpecParser.write(stored).has("ringScreen"))
+  }
+
+  @Test
   fun `stored items may have options of a newer version`() {
     val newer = changed(alarm) { put("brandNew", true) }
     assertEquals(

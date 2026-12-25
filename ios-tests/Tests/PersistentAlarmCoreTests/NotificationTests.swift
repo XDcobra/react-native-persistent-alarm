@@ -231,6 +231,14 @@ final class NotificationTests: XCTestCase {
     XCTAssertNotEqual(triggers[0].identifier, triggers[1].identifier)
   }
 
+  func testTheOptionsForAndroidPlanNothingAgain() throws {
+    var spec = alarm()
+    let before = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
+    spec.ringScreen = RingScreen(slideToStop: true, actionsAfterStop: true)
+    let after = AlertContent(spec, occurrence: today, stageIndex: 0, repeatIndex: 0, level: .alarm)
+    XCTAssertEqual(before, after)
+  }
+
   func testCategoriesAreOnlySetWhenSomethingChanges() throws {
     try system.prepareActions(for: [content()])
     try system.prepareActions(for: [content()])

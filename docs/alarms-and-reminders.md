@@ -108,6 +108,39 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
 `snoozeMinutes` adds a snooze button. From your own screen, call `snooze(id, minutes)` or
 `stopRinging()`.
 
+### Protect against careless taps (Android)
+
+Somebody who has just been woken up presses whatever ends the noise. `ringScreen` changes the full
+screen view so that this neither stops the alarm for good nor completes anything by accident:
+
+```ts
+import { scheduleAlarm } from 'react-native-persistent-alarm';
+
+await scheduleAlarm({
+  id: 'morning',
+  title: 'Alarm',
+  body: 'Water the plants',
+  schedule: { type: 'weekly', time: '07:00', days: ['mon', 'fri'] },
+  snoozeMinutes: 9,
+  actions: [{ id: 'done', title: 'Done', completes: true }],
+  ringScreen: { slideToStop: true, actionsAfterStop: true },
+});
+```
+
+- `slideToStop`: Snooze is the largest button and has the accent color. The alarm only stops when a
+  handle is slid to the other side. A tap shows how it works. A click of a screen reader, a switch or
+  a keyboard stops as usual.
+- `actionsAfterStop`: While it rings, the view shows neither the body nor the actions. After the stop
+  it asks: the body is the headline, with the actions and "Later" below it.
+
+The alarm is really over before the question appears, with a `stopped` event. An action then counts
+like one on a ringing alarm. "Later", going back, turning the screen off or a minute without a touch
+close the question and record nothing. There is no question when the alarm was stopped on the
+notification or by the app, when the next alarm already rings, or on a locked phone with
+`lockScreen: 'hidden'`. The buttons of the notification stay the same.
+
+iOS draws a ringing alarm itself and ignores the option.
+
 ## After downtime
 
 - A reminder shows only the latest stage that is due and goes on from there.
@@ -126,9 +159,9 @@ await undoComplete('plants', '2026-12-24T18:00'); // plans the remaining stages 
 - **Vibration and lock screen (Android):** `vibrate` turns the vibration of `loud` and `alarm` off.
   `lockScreen` is `full`, `title-only` or `hidden`. A ringing alarm with `hidden` shows a neutral
   text. On iOS the user decides both in the settings of the phone.
-- **Buttons:** `buttonTexts` names the buttons for stopping and snoozing. Use it when your app has a
-  language setting of its own. From iOS 26.1 on, "Stop" on an alarm always follows the language of
-  the iPhone.
+- **Buttons:** `buttonTexts` names the buttons for stopping and snoozing, and `later` the one that
+  [leaves the question](#protect-against-careless-taps-android). Use it when your app has a language
+  setting of its own. From iOS 26.1 on, "Stop" on an alarm always follows the language of the iPhone.
 - **Other texts:** Declare a string with the same name in your app to replace or translate a text of
   [strings.xml](../android/src/main/res/values/strings.xml). On iOS put these names into the
   `Localizable.strings` of your app: `persistent_alarm_stop`, `persistent_alarm_snooze`,

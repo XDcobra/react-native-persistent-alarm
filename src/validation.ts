@@ -35,6 +35,7 @@ const PRESENTATION_KEYS = [
   'lockScreen',
   'theme',
   'buttonTexts',
+  'ringScreen',
 ];
 const COMMON_KEYS = [
   ...PRESENTATION_KEYS,
@@ -157,12 +158,18 @@ function validatePresentation(root: Fields) {
   });
   optional(root.buttonTexts, 'buttonTexts', (value, path) => {
     const texts = object(value, path);
-    onlyKeys(texts, path, ['stop', 'snooze']);
-    for (const name of ['stop', 'snooze']) {
+    onlyKeys(texts, path, ['stop', 'snooze', 'later']);
+    for (const name of ['stop', 'snooze', 'later']) {
       optional(texts[name], `${path}.${name}`, (entry, entryPath) =>
         text(entry, entryPath, LIMITS.titleLength)
       );
     }
+  });
+  optional(root.ringScreen, 'ringScreen', (value, path) => {
+    const screen = object(value, path);
+    onlyKeys(screen, path, ['slideToStop', 'actionsAfterStop']);
+    optional(screen.slideToStop, `${path}.slideToStop`, bool);
+    optional(screen.actionsAfterStop, `${path}.actionsAfterStop`, bool);
   });
 }
 

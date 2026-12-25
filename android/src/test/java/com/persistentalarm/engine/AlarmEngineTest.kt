@@ -138,6 +138,40 @@ class AlarmEngineTest {
   }
 
   @Test
+  fun `an answer right after the stop counts like one while it rings`() {
+    engine.schedule(alarm())
+    h.runUntil(TODAY)
+    engine.stop(EventSource.FULL_SCREEN, "wake-up", TODAY)
+    engine.act("wake-up", TODAY, "up", true, EventSource.FULL_SCREEN)
+    engine.act("wake-up", TODAY, "up", true, EventSource.FULL_SCREEN)
+    assertEquals(listOf("fired", "stopped", "completed"), h.types())
+    val completed = h.events().last()
+    assertEquals("full-screen", completed.getString("source"))
+    assertEquals("up", completed.getString("actionId"))
+    assertEquals(OccurrenceStatus.COMPLETED, status("wake-up", TODAY))
+    assertEquals(h.instant(TOMORROW), h.registrar.triggers["wake-up"])
+  }
+
+  @Test
+  fun `an answer after the stop of a reminder ends its chain, another action does not`() {
+    val stages =
+      listOf(Stage(0, "Water the plants", null, Level.ALARM), Stage(30, "Again", null, Level.ALARM))
+    engine.schedule(reminder(stages = stages))
+    h.runUntil(TODAY)
+    engine.stop(EventSource.FULL_SCREEN, "plants", TODAY)
+    engine.act("plants", TODAY, "later", false, EventSource.FULL_SCREEN)
+    engine.act("plants", TODAY, "later", false, EventSource.FULL_SCREEN)
+    assertEquals(listOf("fired", "stopped", "action"), h.types())
+    assertEquals(h.instant("2026-12-22T08:30"), h.registrar.triggers["plants"])
+    assertNotNull(h.presenter.visible["plants"])
+
+    engine.act("plants", TODAY, "done", true, EventSource.FULL_SCREEN)
+    assertEquals(1, h.count("completed"))
+    assertEquals(h.instant(TOMORROW), h.registrar.triggers["plants"])
+    assertTrue(h.presenter.visible.isEmpty())
+  }
+
+  @Test
   fun `the end of level loud is no timeout`() {
     engine.schedule(reminder())
     h.runUntil("2026-12-22T09:00")

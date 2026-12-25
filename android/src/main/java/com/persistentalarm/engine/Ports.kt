@@ -5,6 +5,7 @@ import com.persistentalarm.core.ButtonTexts
 import com.persistentalarm.core.ItemKind
 import com.persistentalarm.core.Level
 import com.persistentalarm.core.LockScreen
+import com.persistentalarm.core.RingScreen
 import com.persistentalarm.core.Sound
 import com.persistentalarm.core.Theme
 import java.time.Instant
@@ -63,6 +64,7 @@ internal data class AlertContent(
   val lockScreen: LockScreen,
   val theme: Theme?,
   val buttonTexts: ButtonTexts = ButtonTexts(),
+  val ringScreen: RingScreen = RingScreen(),
   val sound: Sound,
   val vibrate: Boolean,
 )

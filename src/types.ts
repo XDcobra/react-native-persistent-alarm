@@ -55,6 +55,22 @@ export interface ButtonTexts {
   /** Since iOS 26.1 the system always uses its own text for alarms. */
   stop?: string;
   snooze?: string;
+  /** Leaves the question of `actionsAfterStop` without an answer. Android only. */
+  later?: string;
+}
+
+/** How the full screen view of a ringing item works. */
+export interface RingScreen {
+  /**
+   * Stop has to be slid instead of tapped, so that nobody stops an alarm by
+   * accident. Snooze becomes the largest button. Default: false.
+   */
+  slideToStop?: boolean;
+  /**
+   * Shows the body and the actions only after the alarm was stopped on this
+   * view. Default: false.
+   */
+  actionsAfterStop?: boolean;
 }
 
 interface CommonOptions {
@@ -86,6 +102,8 @@ interface CommonOptions {
    * language of the phone.
    */
   buttonTexts?: ButtonTexts;
+  /** Android only, iOS draws a ringing alarm itself. */
+  ringScreen?: RingScreen;
 }
 
 /** Rings once per occurrence. */
@@ -264,7 +282,7 @@ export interface Subscription {
 /** Without the optional fields the test has the defaults of an alarm. */
 export interface TestOptions extends Pick<
   CommonOptions,
-  'sound' | 'vibrate' | 'lockScreen' | 'theme' | 'buttonTexts'
+  'sound' | 'vibrate' | 'lockScreen' | 'theme' | 'buttonTexts' | 'ringScreen'
 > {
   /** 1 to 3600. */
   inSeconds: number;

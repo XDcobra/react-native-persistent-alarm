@@ -36,7 +36,8 @@ const reminder: ReminderOptions = {
   snoozeMinutes: 10,
   lockScreen: 'title-only',
   theme: { background: '#102030', text: '#ffffff', accent: '#00FF00' },
-  buttonTexts: { stop: 'Quiet', snooze: 'Later' },
+  buttonTexts: { stop: 'Quiet', snooze: 'Later', later: 'Not now' },
+  ringScreen: { slideToStop: true, actionsAfterStop: false },
 };
 
 function errorOf(run: () => void): string {
@@ -67,6 +68,8 @@ describe('validation', () => {
 
   it('treats undefined and null like a missing option', () => {
     expect(alarmError({ body: undefined, theme: null })).toBe('no error');
+    expect(alarmError({ ringScreen: null })).toBe('no error');
+    expect(alarmError({ ringScreen: { slideToStop: null } })).toBe('no error');
     expect(alarmError({ unknown: undefined })).toBe('no error');
   });
 
@@ -93,6 +96,21 @@ describe('validation', () => {
     );
     expect(alarmError({ buttonTexts: { cancel: 'x' } })).toBe(
       'buttonTexts.cancel: is not a known option'
+    );
+    expect(alarmError({ buttonTexts: { later: 5 } })).toBe(
+      'buttonTexts.later: must be a string'
+    );
+    expect(alarmError({ ringScreen: true })).toBe(
+      'ringScreen: must be an object'
+    );
+    expect(alarmError({ ringScreen: { slideToStop: 1 } })).toBe(
+      'ringScreen.slideToStop: must be true or false'
+    );
+    expect(reminderError({ ringScreen: { actionsAfterStop: 'yes' } })).toBe(
+      'ringScreen.actionsAfterStop: must be true or false'
+    );
+    expect(alarmError({ ringScreen: { slide: true } })).toBe(
+      'ringScreen.slide: is not a known option'
     );
     expect(reminderError({ theme: { background: 'red' } })).toBe(
       'theme.background: must be a color like #1A2B3C'
@@ -187,8 +205,9 @@ describe('validation', () => {
   it('checks the options of the test like those of an alarm', () => {
     const testError = (change: object) =>
       errorOf(() => validateTest({ inSeconds: 10, level: 'alarm', ...change }));
-    const { sound, vibrate, lockScreen, theme, buttonTexts } = reminder;
-    const look = { sound, vibrate, lockScreen, theme, buttonTexts };
+    const { sound, vibrate, lockScreen, theme, buttonTexts, ringScreen } =
+      reminder;
+    const look = { sound, vibrate, lockScreen, theme, buttonTexts, ringScreen };
     expect(testError({})).toBe('no error');
     expect(
       testError({ ...look, title: 'Test', body: 'Hello', doneText: 'Done' })

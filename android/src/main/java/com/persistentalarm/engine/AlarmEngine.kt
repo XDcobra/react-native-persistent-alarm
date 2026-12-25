@@ -846,6 +846,7 @@ internal class AlarmEngine(
       lockScreen = spec.lockScreen,
       theme = spec.theme,
       buttonTexts = spec.buttonTexts,
+      ringScreen = spec.ringScreen,
       sound = spec.sound,
       vibrate = spec.vibrate,
     )

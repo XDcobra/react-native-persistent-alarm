@@ -58,7 +58,8 @@ occurrence that is already running or completed stays so. Takes the
 | `snoozeMinutes` | `number`                                 |                   | Adds a snooze button. 1 to 1440                                                                |
 | `lockScreen`    | `'full'`, `'title-only'` or `'hidden'`   | `'full'`          | What a locked phone shows. Android only                                                        |
 | `theme`         | `{ background, text, accent }`           |                   | Colors of the full screen view, like `#1A2B3C`. iOS only uses `accent`                         |
-| `buttonTexts`   | `{ stop?, snooze? }`                     |                   | Texts of the buttons that the library adds. By default they follow the language of the phone   |
+| `buttonTexts`   | `{ stop?, snooze?, later? }`             |                   | Texts of the buttons that the library adds. By default they follow the language of the phone   |
+| `ringScreen`    | [`RingScreen`](#ringscreen)              |                   | How the full screen view of a ringing item works. Android only                                 |
 
 ### cancel
 
@@ -217,7 +218,8 @@ Shows one level soon, so the user can see and hear it. Its events carry the id `
 | `vibrate`     | `boolean`                              | `true`                       | Like in the common options                                |
 | `lockScreen`  | `'full'`, `'title-only'` or `'hidden'` | `'full'`                     | Like in the common options                                |
 | `theme`       | `{ background, text, accent }`         |                              | Like in the common options                                |
-| `buttonTexts` | `{ stop?, snooze? }`                   |                              | Like in the common options. The test has no snooze button |
+| `buttonTexts` | `{ stop?, snooze?, later? }`           |                              | Like in the common options. The test has no snooze button |
+| `ringScreen`  | [`RingScreen`](#ringscreen)            |                              | Like in the common options                                |
 
 ## Types
 
@@ -235,6 +237,15 @@ Times are local and may contain seconds, like `08:00:30`.
 
 `'quiet'`, `'normal'`, `'loud'` or `'alarm'`. See
 [Choose a level](alarms-and-reminders.md#choose-a-level).
+
+### RingScreen
+
+| Field              | Type      | Default | Description                                                                                    |
+| ------------------ | --------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `slideToStop`      | `boolean` | `false` | Stop has to be slid instead of tapped, and snooze becomes the largest button                   |
+| `actionsAfterStop` | `boolean` | `false` | The body and the actions only appear after the alarm was stopped on this view. Needs `actions` |
+
+See [Protect against careless taps](alarms-and-reminders.md#protect-against-careless-taps-android).
 
 ### Stage
 

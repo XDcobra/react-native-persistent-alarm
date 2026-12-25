@@ -36,7 +36,7 @@ private let weekdays: [(name: String, day: Weekday)] = [
 ]
 
 private let presentationKeys: Set<String> = [
-  "sound", "vibrate", "lockScreen", "theme", "buttonTexts",
+  "sound", "vibrate", "lockScreen", "theme", "buttonTexts", "ringScreen",
 ]
 private let commonKeys = presentationKeys.union([
   "id", "schedule", "timeZone", "actions", "snoozeMinutes",
@@ -72,7 +72,8 @@ struct SpecParser {
       snoozeMinutes: try root.optionalInt("snoozeMinutes", 1...SpecLimits.maxSnoozeMinutes),
       lockScreen: try lockScreen(root),
       theme: try theme(root),
-      buttonTexts: try buttonTexts(root)
+      buttonTexts: try buttonTexts(root),
+      ringScreen: try ringScreen(root)
     )
   }
 
@@ -104,7 +105,8 @@ struct SpecParser {
       vibrate: try root.optionalBool("vibrate") ?? true,
       lockScreen: try lockScreen(root),
       theme: try theme(root),
-      buttonTexts: try buttonTexts(root)
+      buttonTexts: try buttonTexts(root),
+      ringScreen: try ringScreen(root)
     )
   }
 
@@ -297,10 +299,21 @@ struct SpecParser {
   private func buttonTexts(_ root: Node) throws -> ButtonTexts {
     guard root.has("buttonTexts") else { return ButtonTexts() }
     let node = try root.child("buttonTexts")
-    try node.allowOnly(["stop", "snooze"])
+    try node.allowOnly(["stop", "snooze", "later"])
     return ButtonTexts(
       stop: try node.optionalText("stop", SpecLimits.maxTitleLength),
-      snooze: try node.optionalText("snooze", SpecLimits.maxTitleLength)
+      snooze: try node.optionalText("snooze", SpecLimits.maxTitleLength),
+      later: try node.optionalText("later", SpecLimits.maxTitleLength)
+    )
+  }
+
+  private func ringScreen(_ root: Node) throws -> RingScreen {
+    guard root.has("ringScreen") else { return RingScreen() }
+    let node = try root.child("ringScreen")
+    try node.allowOnly(["slideToStop", "actionsAfterStop"])
+    return RingScreen(
+      slideToStop: try node.optionalBool("slideToStop") ?? false,
+      actionsAfterStop: try node.optionalBool("actionsAfterStop") ?? false
     )
   }
 
@@ -486,7 +499,14 @@ enum SpecWriter {
       var texts: [String: String] = [:]
       texts["stop"] = spec.buttonTexts.stop
       texts["snooze"] = spec.buttonTexts.snooze
+      texts["later"] = spec.buttonTexts.later
       json["buttonTexts"] = texts
+    }
+    if spec.ringScreen != RingScreen() {
+      json["ringScreen"] = [
+        "slideToStop": spec.ringScreen.slideToStop,
+        "actionsAfterStop": spec.ringScreen.actionsAfterStop,
+      ]
     }
     return json
   }
