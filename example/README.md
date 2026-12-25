@@ -6,7 +6,7 @@ reminder with four stages, look at what is planned, follow the events and check 
 <p>
   <img src="screenshots/app.png" width="250" alt="Example app with planned reminders and events">
   <img src="screenshots/reminder.png" width="250" alt="Notification of a reminder with the buttons Done, Open app and Snooze">
-  <img src="screenshots/alarm.png" width="250" alt="Full screen view of a ringing alarm with the buttons I am up, Snooze and Stop">
+  <img src="screenshots/alarm.png" width="250" alt="Full screen view of a ringing alarm with the button Snooze and the slider Slide to stop">
 </p>
 
 The switch "Silent, without vibration" is on at first, so nothing startles you. Turn it off to hear
