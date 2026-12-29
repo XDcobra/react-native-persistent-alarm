@@ -28,6 +28,9 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
   change of the clock or the time zone.
 - **No lost reactions.** What the user taps while the app is closed is stored and handed over at the
   next start.
+- **Ready for your own widgets.** Kotlin and Swift code of your app can complete a reminder and hear
+  about every change while React Native is not running. The widget itself is yours to build, see
+  [native code](docs/events.md#native-code-on-android).
 - **Tells you what is wrong.** A report lists every phone setting that can delay or silence an alarm
   and opens the page to fix it.
 
