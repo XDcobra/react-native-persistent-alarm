@@ -81,7 +81,7 @@ yarn test
 swift test --package-path ios-tests
 ```
 
-The Swift tests run on a Mac without a simulator. They cover `ios/Core` and `ios/Notifications`. `ios-tests` is a package of its own that is not published, with links to these two folders.
+The Swift tests run on a Mac without a simulator. They cover `ios/Core` and `ios/Notifications`. `ios-tests` is a package of its own that is not published, with links to these two folders. They also check that the sound file in `ios/Resources` is the output of `AlarmTone.wav()`.
 
 Android and iOS have to agree on the options, the occurrences and the stages. The cases for that are in `test-cases` and both test suites read them. When you change such a rule, change the case first.
 

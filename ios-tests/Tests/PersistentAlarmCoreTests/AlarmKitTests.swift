@@ -147,6 +147,16 @@ final class AlarmKitTests: XCTestCase {
     XCTAssertEqual(try h.events().count, 0)
   }
 
+  func testAMacCountsAsAPhoneWithoutAlarmKit() throws {
+    let onMac = AlarmKitSupport.alarms(isOnMac: true) {
+      XCTFail("AlarmKit must not be touched")
+      return phone
+    }
+    XCTAssertEqual(onMac.access(), .unsupported)
+    XCTAssertEqual(try onMac.alarms(), [:])
+    XCTAssertTrue(AlarmKitSupport.alarms(isOnMac: false) { phone } === phone)
+  }
+
   func testCancelRemovesTheAlarm() throws {
     _ = try engine.schedule(alarm())
     try engine.cancel("wake-up")

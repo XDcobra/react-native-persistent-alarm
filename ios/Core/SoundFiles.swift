@@ -6,7 +6,7 @@ struct SoundFiles {
   private static let extensions = ["caf", "wav", "aiff", "aif"]
 
   let bundle: Bundle
-  /// `Library/Sounds` of the app. iOS looks there and in the app bundle.
+  /// `Library/Sounds` of the app. iOS looks there and then in the app bundle.
   let folder: URL
 
   init(
@@ -18,18 +18,28 @@ struct SoundFiles {
     self.folder = folder
   }
 
-  /// Puts the tone of the library where iOS finds it.
+  private var installedTone: URL { folder.appendingPathComponent(AlarmTone.fileName) }
+
+  private var hasTone: Bool {
+    FileManager.default.fileExists(atPath: installedTone.path)
+      || bundle.url(forResource: AlarmTone.fileName, withExtension: nil) != nil
+  }
+
+  /// Puts the tone of the library where iOS finds it, unless it is there already.
+  ///
+  /// CocoaPods copies it into the app bundle. Swift packages and dynamic frameworks cannot do that,
+  /// so the library writes the file itself. That fails on a Mac, where the folder belongs to the
+  /// user and not to the app.
   func install() throws {
-    let file = folder.appendingPathComponent(AlarmTone.fileName)
-    if FileManager.default.fileExists(atPath: file.path) { return }
+    if hasTone { return }
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     // An alarm may ring after a restart, before the phone was unlocked for the first time.
-    try AlarmTone.wav().write(to: file, options: [.atomic, .noFileProtection])
+    try AlarmTone.wav().write(to: installedTone, options: [.atomic, .noFileProtection])
   }
 
   /// The complete file name, or nil when there is no such file.
   func file(for sound: Sound) -> String? {
-    guard case .custom(let name) = sound else { return AlarmTone.fileName }
+    guard case .custom(let name) = sound else { return hasTone ? AlarmTone.fileName : nil }
     let names = [name] + SoundFiles.extensions.map { "\(name).\($0)" }
     return names.first { candidate in
       SoundFiles.extensions.contains((candidate as NSString).pathExtension.lowercased())

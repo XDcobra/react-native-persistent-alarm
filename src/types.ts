@@ -176,7 +176,10 @@ export type ReliabilityIssueId =
   | 'sound'
   /** iOS: whether `loud` and `alarm` may break through a Focus. */
   | 'time-sensitive'
-  /** iOS 26 and newer: whether `alarm` may use the alarms of the system. */
+  /**
+   * iOS 26 and newer, but not on a Mac: whether `alarm` may use the alarms of
+   * the system.
+   */
   | 'alarm-kit'
   /** iOS: a problem when the planned notifications end within two days. */
   | 'notification-supply'
@@ -310,7 +313,8 @@ export type NotificationPermission = 'granted' | 'denied' | 'blocked';
  * - `granted`: alarms ring on time and while the phone is silent
  * - `denied`: not allowed yet, but the app may ask again
  * - `blocked`: only the user can change it, see `openSettings('exact-alarms')`
- * - `unsupported`: iOS before 26, or `NSAlarmKitUsageDescription` is missing in
- *   the Info.plist. The level `alarm` then uses notifications.
+ * - `unsupported`: iOS before 26, an iPhone app on a Mac, or
+ *   `NSAlarmKitUsageDescription` is missing in the Info.plist. The level `alarm`
+ *   then uses notifications.
  */
 export type AlarmPermission = NotificationPermission | 'unsupported';

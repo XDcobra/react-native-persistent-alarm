@@ -180,7 +180,7 @@ protocol NotificationSystem: AnyObject {
 }
 
 enum AlarmAccess {
-  /// Before iOS 26.
+  /// Before iOS 26, and for an iPhone app on a Mac.
   case unsupported
   /// The app has no `NSAlarmKitUsageDescription`. iOS then refuses every alarm.
   case notDeclared

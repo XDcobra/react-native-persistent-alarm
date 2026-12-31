@@ -166,12 +166,3 @@
     }
   }
 #endif
-
-/// Stands in where AlarmKit does not exist.
-final class NoAlarms: AlarmSystem {
-  func access() -> AlarmAccess { .unsupported }
-  func alarms() -> [String: Bool] { [:] }
-  func add(_ trigger: Trigger) throws { throw AlarmLimitReached() }
-  func remove(_ identifier: String) {}
-  func stop(_ identifier: String) {}
-}

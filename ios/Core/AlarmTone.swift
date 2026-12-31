@@ -3,7 +3,8 @@ import Foundation
 /// The sound of the levels `loud` and `alarm`.
 ///
 /// Apps cannot use the alarm sounds of iOS for notifications, and iOS plays at most 30 seconds. The
-/// tone is computed, so the library contains no sound file and no foreign material.
+/// tone is computed, so the library contains no foreign material. The file in `ios/Resources` is the
+/// result of `wav()`, for the app bundle.
 enum AlarmTone {
   static let fileName = "persistent-alarm-1.wav"
   static let seconds = 29

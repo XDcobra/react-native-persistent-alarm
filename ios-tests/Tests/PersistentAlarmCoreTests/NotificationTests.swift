@@ -77,16 +77,21 @@ final class NotificationTests: XCTestCase {
   private var center: FakeCenter!
   private var system: NotificationCenterSystem!
   private var defaultZone: TimeZone!
+  private var hasTone = true
 
   override func setUp() {
     defaultZone = NSTimeZone.default
     NSTimeZone.default = berlin
     center = FakeCenter()
+    hasTone = true
     system = NotificationCenterSystem(
       center: center,
       texts: Texts(),
       allowed: { true },
-      soundFile: { if case .custom(let name) = $0 { return "\(name).caf" } else { return nil } },
+      soundFile: { [unowned self] in
+        if case .custom(let name) = $0 { return name == "gone" ? nil : "\(name).caf" }
+        return hasTone ? AlarmTone.fileName : nil
+      },
       now: { [now] in now }
     )
   }
@@ -141,6 +146,30 @@ final class NotificationTests: XCTestCase {
     XCTAssertEqual(try add(content(.loud)).content.interruptionLevel, .timeSensitive)
     let bells = UNNotificationSound(named: UNNotificationSoundName("bells.caf"))
     XCTAssertEqual(try add(content(.alarm, sound: .custom("bells"))).content.sound, bells)
+    XCTAssertEqual(try add(content(.alarm, sound: .custom("gone"))).content.sound, tone)
+  }
+
+  func testWithoutTheToneNotificationsHaveTheSoundOfIOS() throws {
+    hasTone = false
+    XCTAssertEqual(try add(content(.loud)).content.sound, .default)
+    XCTAssertEqual(try add(content(.alarm)).content.sound, .default)
+    XCTAssertEqual(try add(content(.alarm, sound: .custom("gone"))).content.sound, .default)
+    let bells = UNNotificationSound(named: UNNotificationSoundName("bells.caf"))
+    XCTAssertEqual(try add(content(.alarm, sound: .custom("bells"))).content.sound, bells)
+    XCTAssertNil(try add(content(.quiet)).content.sound)
+    XCTAssertNil(try add(content(.alarm, sound: .silent)).content.sound)
+  }
+
+  func testANotificationIsPlannedAgainWhenTheToneComesOrGoes() throws {
+    for hadTone in [false, true] {
+      hasTone = hadTone
+      center.pending = []
+      let request = try add(content(.alarm))
+      let fingerprint = try XCTUnwrap(NotificationInfo(request)).fingerprint
+      XCTAssertEqual(try system.pending().own, [request.identifier: fingerprint])
+      hasTone = !hadTone
+      XCTAssertEqual(try system.pending().own, [request.identifier: ""])
+    }
   }
 
   func testAReactionNeedsNothingButTheNotification() throws {

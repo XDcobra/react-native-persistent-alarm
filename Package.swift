@@ -33,7 +33,8 @@ let package = Package(
       name: "PersistentAlarmSwift",
       dependencies: ["PersistentAlarm"],
       path: "ios",
-      exclude: ["Bridge"],
+      // A package has a bundle of its own, and iOS does not look for sounds there.
+      exclude: ["Bridge", "Resources"],
       sources: ["Core", "Notifications", "App"],
       linkerSettings: [
         .linkedLibrary("sqlite3"),

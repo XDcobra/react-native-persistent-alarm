@@ -15,6 +15,8 @@ Pod::Spec.new do |s|
 
   s.source_files = "ios/**/*.{h,m,mm,swift,cpp}"
   s.public_header_files = "ios/Bridge/include/*.h"
+  # iOS only finds sounds in the root of the app bundle, so this must not be a resource bundle.
+  s.resources = "ios/Resources/persistent-alarm-1.wav"
   s.swift_version = "5.0"
   s.library = "sqlite3"
   # They only exist from iOS 26 on, and an app that supports older versions has to start there, too.

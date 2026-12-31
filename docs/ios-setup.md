@@ -78,6 +78,18 @@ of the phone and starts at a whole minute. All other alarms are planned one by o
 `scheduledUntil` says how far an item is planned. `getReliability` reports `notification-supply` when
 less than 48 hours are left.
 
+## On a Mac
+
+An iPhone app can also run on a Mac with Apple silicon. AlarmKit does not work there (macOS 27.3), so
+the library treats a Mac like an iPhone before iOS 26: `requestAlarmPermission` resolves with
+`unsupported`, and the level `alarm` is a notification. Do not rely on it while the Mac sleeps.
+
+The library cannot install its tone on a Mac either, so the file has to be in your app. CocoaPods adds
+it, except with dynamic frameworks. Otherwise add
+`node_modules/react-native-persistent-alarm/ios/Resources/persistent-alarm-1.wav` to the target of
+your app in Xcode. Without the file a Mac uses the default sound of the system, and `getReliability`
+reports `sound`.
+
 ## Next
 
 [Check the reliability](reliability.md) on a real iPhone, and read which

@@ -41,7 +41,9 @@ final class AlarmRuntime: @unchecked Sendable {
   private init() {
     #if canImport(AlarmKit)
       if #available(iOS 26.0, *) {
-        alarms = AlarmKitSystem(texts: texts, soundFile: sounds.file)
+        alarms = AlarmKitSupport.alarms { [texts, sounds] in
+          AlarmKitSystem(texts: texts, soundFile: sounds.file)
+        }
         return
       }
     #endif
@@ -312,7 +314,7 @@ final class AlarmRuntime: @unchecked Sendable {
       timeSensitive: timeSensitive(settings),
       alarms: alarms.access(),
       receivesReactions: center.delegate is NotificationDelegate,
-      hasSoundFile: { self.sounds.file(for: .custom($0)) != nil }
+      hasSoundFile: { self.sounds.file(for: $0) != nil }
     )
   }
 

@@ -37,14 +37,19 @@ struct NotificationInfo: Equatable {
   let fingerprint: String
   let snoozeMinutes: Int?
   let completingActions: [String]
+  /// The tone of the library did not exist when this was planned.
+  let lacksTone: Bool
 
-  init(_ content: AlertContent, plannedAt: Instant, fingerprint: String) {
+  init(
+    _ content: AlertContent, plannedAt: Instant, fingerprint: String, lacksTone: Bool = false
+  ) {
     id = content.id
     occurrence = content.occurrence ?? ""
     self.plannedAt = plannedAt
     self.fingerprint = fingerprint
     snoozeMinutes = content.snoozeMinutes
     completingActions = content.actions.filter(\.completes).map(\.id)
+    self.lacksTone = lacksTone
   }
 
   init?(_ request: UNNotificationRequest) {
@@ -61,6 +66,7 @@ struct NotificationInfo: Equatable {
     fingerprint = values["fingerprint"] as? String ?? ""
     snoozeMinutes = values["snoozeMinutes"] as? Int
     completingActions = values["completingActions"] as? [String] ?? []
+    lacksTone = values["lacksTone"] as? Bool ?? false
   }
 
   var userInfo: [AnyHashable: Any] {
@@ -72,6 +78,7 @@ struct NotificationInfo: Equatable {
       "completingActions": completingActions,
     ]
     values["snoozeMinutes"] = snoozeMinutes
+    if lacksTone { values["lacksTone"] = true }
     return [NotificationInfo.key: values]
   }
 

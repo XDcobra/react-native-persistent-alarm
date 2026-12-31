@@ -66,6 +66,14 @@ final class ApiTests: XCTestCase {
     XCTAssertEqual(warnings(result), ["time-sensitive", "alarm-kit"])
   }
 
+  func testWhereAlarmKitDoesNotExistItIsNoProblem() throws {
+    h.phone.alarmAccess = .unsupported
+    status.alarms = .unsupported
+    let result = object(try api.scheduleAlarm(alarm))
+    XCTAssertEqual(result["breaksThroughSilent"] as? Bool, false)
+    XCTAssertEqual(warnings(result), [])
+  }
+
   func testAWeeklyReminderSaysHowFarTheSupplyReaches() throws {
     let result = object(try api.scheduleReminder(plants))
     XCTAssertEqual(result["breaksThroughSilent"] as? Bool, false)
@@ -211,11 +219,25 @@ final class ApiTests: XCTestCase {
   }
 
   func testAMissingSoundFileIsAWarning() throws {
-    status.hasSoundFile = { $0 == "chime" }
+    status.hasSoundFile = { $0 == .custom("chime") }
     let missing = alarm.replacingOccurrences(of: "\"snooze", with: "\"sound\":\"gong\",\"snooze")
     XCTAssertEqual(warnings(object(try api.scheduleAlarm(missing))), ["sound"])
     let known = missing.replacingOccurrences(of: "gong", with: "chime")
     XCTAssertEqual(warnings(object(try api.scheduleAlarm(known))), [])
+  }
+
+  func testAMissingToneIsAProblemOnlyWhereItIsUsed() throws {
+    status.hasSoundFile = { $0 != .standard }
+    let sound = list(try api.getReliability()).first { $0["id"] as? String == "sound" }
+    XCTAssertEqual(sound?["status"] as? String, "problem")
+    XCTAssertNil(sound?["settings"])
+    XCTAssertEqual(warnings(object(try api.scheduleAlarm(alarm))), ["sound"])
+    let own = alarm.replacingOccurrences(of: "\"snooze", with: "\"sound\":\"chime\",\"snooze")
+    XCTAssertEqual(warnings(object(try api.scheduleAlarm(own))), [])
+    for (level, expected) in [("quiet", []), ("normal", []), ("loud", ["sound"])] {
+      let reminder = plants.replacingOccurrences(of: "quiet", with: level)
+      XCTAssertEqual(warnings(object(try api.scheduleReminder(reminder))), expected, level)
+    }
   }
 
   func testAShortSupplyIsAWarning() throws {

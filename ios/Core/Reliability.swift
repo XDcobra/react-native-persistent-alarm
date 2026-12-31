@@ -19,7 +19,8 @@ struct SystemStatus: Equatable {
   var alarms = AlarmAccess.allowed
   /// Whether reactions on a notification reach the library.
   var receivesReactions = true
-  var hasSoundFile: (String) -> Bool = { _ in true }
+  /// For `standard` this is the tone of the library.
+  var hasSoundFile: (Sound) -> Bool = { _ in true }
 
   static func == (left: SystemStatus, right: SystemStatus) -> Bool {
     left.notificationsAllowed == right.notificationsAllowed
@@ -69,9 +70,11 @@ struct Reliability {
     let ringsThroughNotifications =
       levels.contains(.loud) || levels.contains(.alarm) && !coverage.usesAlarms
     let hasNotifications = levels != [.alarm] || !coverage.usesAlarms
+    // The level `normal` has the sound of iOS, unless the app chooses another one.
+    let needsSoundFile = spec.sound != .standard || levels.contains(where: \.rings)
     let issues = [
       hasNotifications ? notifications : nil,
-      isAudible && levels != [.quiet] ? sound(spec.sound) : nil,
+      isAudible && levels != [.quiet] ? sound(spec.sound, needsFile: needsSoundFile) : nil,
       ringsThroughNotifications ? timeSensitive : nil,
       needsAlarm ? alarmKit : nil,
       supply([coverage]),
@@ -87,8 +90,8 @@ struct Reliability {
     )
   }
 
-  private func sound(_ sound: Sound) -> ReliabilityIssue {
-    if case .custom(let name) = sound, !status.hasSoundFile(name) {
+  private func sound(_ sound: Sound, needsFile: Bool = true) -> ReliabilityIssue {
+    if needsFile && !status.hasSoundFile(sound) {
       return issue("sound", false, settings: nil)
     }
     // Without permission for notifications iOS reports every other setting as off, too.

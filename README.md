@@ -38,7 +38,8 @@ Reliable local alarms, notifications and multi-stage reminders for React Native.
 
 - React Native with the New Architecture, tested with 0.89
 - Android 8.0 (API level 26) or newer
-- iOS 15.1 or newer. Alarms that ring while the iPhone is silent need iOS 26
+- iOS 15.1 or newer. Alarms that ring while the iPhone is silent need iOS 26. On a Mac with Apple
+  silicon an iPhone app only gets [notifications](docs/ios-setup.md#on-a-mac)
 
 > [!NOTE]
 > The alarms of iOS 26 have not been verified on a real iPhone yet. Reminders and alarms through

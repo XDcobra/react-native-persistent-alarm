@@ -164,12 +164,12 @@ function requestAlarmPermission(): Promise<AlarmPermission>;
 Asks for permission to ring as an alarm. iOS 26 and newer show a dialog. Android has none and only
 tells whether exact alarms are allowed.
 
-| Result          | Meaning                                                                   |
-| --------------- | ------------------------------------------------------------------------- |
-| `'granted'`     | Alarms ring on time and while the phone is silent                         |
-| `'denied'`      | Not allowed yet, but the app may ask again                                |
-| `'blocked'`     | Only the user can change it, see `openSettings('exact-alarms')`           |
-| `'unsupported'` | iOS before 26, or [`NSAlarmKitUsageDescription`](ios-setup.md) is missing |
+| Result          | Meaning                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `'granted'`     | Alarms ring on time and while the phone is silent                                                                          |
+| `'denied'`      | Not allowed yet, but the app may ask again                                                                                 |
+| `'blocked'`     | Only the user can change it, see `openSettings('exact-alarms')`                                                            |
+| `'unsupported'` | iOS before 26, an iPhone app [on a Mac](ios-setup.md#on-a-mac), or [`NSAlarmKitUsageDescription`](ios-setup.md) is missing |
 
 ### getReliability
 

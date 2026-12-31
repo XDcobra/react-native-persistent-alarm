@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- An iPhone app on a Mac with Apple silicon no longer reports `alarm-kit` as a problem for ever, and `requestAlarmPermission` answers `unsupported` there instead of failing. AlarmKit does not work on a Mac, so alarms are notifications.
+- The tone of the library is now a file in the app bundle (1.3 MB), because it cannot be installed on a Mac. CocoaPods adds it. With Swift Package Manager or dynamic frameworks, [add it yourself](docs/ios-setup.md#on-a-mac) when your app also runs on a Mac.
+- When the tone is missing, notifications use the default sound of the system, and `getReliability` reports `sound` (iOS).
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

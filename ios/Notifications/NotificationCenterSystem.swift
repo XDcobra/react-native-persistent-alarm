@@ -29,7 +29,7 @@ final class NotificationCenterSystem: NotificationSystem {
   private let center: NotificationCenterClient
   private let texts: Texts
   private let allowed: () throws -> Bool
-  /// Returns the file name of a sound, or nil when the app has no such file.
+  /// Returns the file name of a sound, or nil when there is no such file.
   private let soundFile: (Sound) -> String?
   private let now: () -> Instant
 
@@ -68,9 +68,11 @@ final class NotificationCenterSystem: NotificationSystem {
 
   func pending() throws -> PendingNotifications {
     var result = PendingNotifications()
+    let lacksTone = soundFile(.standard) == nil
     for request in try requests() {
       if let info = NotificationInfo(request) {
-        result.own[request.identifier] = info.fingerprint
+        // Without its fingerprint it is planned again, now with the sound that exists.
+        result.own[request.identifier] = info.lacksTone == lacksTone ? info.fingerprint : ""
       } else {
         result.foreignCount += 1
       }
@@ -82,7 +84,8 @@ final class NotificationCenterSystem: NotificationSystem {
     let info = NotificationInfo(
       trigger.content,
       plannedAt: trigger.at.adding(minutes: -trigger.nudge),
-      fingerprint: trigger.fingerprint
+      fingerprint: trigger.fingerprint,
+      lacksTone: soundFile(.standard) == nil
     )
     try add(trigger.identifier, content(trigger.content, info), systemTrigger(trigger))
   }
@@ -167,7 +170,8 @@ final class NotificationCenterSystem: NotificationSystem {
   private func sound(_ alert: AlertContent) -> UNNotificationSound? {
     if alert.level == .quiet || alert.sound == .silent { return nil }
     if alert.level == .normal && alert.sound == .standard { return .default }
-    let file = soundFile(alert.sound) ?? AlarmTone.fileName
+    // A name without a file could mean silence.
+    guard let file = soundFile(alert.sound) ?? soundFile(.standard) else { return .default }
     return UNNotificationSound(named: UNNotificationSoundName(file))
   }
 
